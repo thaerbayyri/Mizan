@@ -1,0 +1,77 @@
+# AGENTS.md: Flow Guard (Mizan)
+
+Shared instructions for **any** AI coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot) working in this repo. Follow the structure and rules below exactly so every team member's agent produces compatible work.
+
+## Current state
+
+The repo is **documentation only** so far (plan, task prompts). The code base is built phase by phase (P0 → P5) by 7 team members, each with their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
+
+- Full technical spec (English): [`flow-guard-claude-code-prompt.md`](flow-guard-claude-code-prompt.md). P0-A copies it to `docs/SPEC.md`, which then supersedes it.
+- Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](خطة مشروع حارس تسلسل العمليات.md)
+- Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](حارس تسلسل العمليات توزيع المهام التفصيلي.md)
+- One file per task with a ready prompt: [`flow-guard-tasks/`](flow-guard-tasks/README.md) (index by member and by phase)
+- Project overview and team roles: [`README.md`](README.md)
+
+Docs are written in Arabic. Code, identifiers, commit messages and PR titles' technical parts are English.
+
+## What the product is
+
+An independent **guard** service in front of a bank's signing gateway. `POST /authorize` returns `ALLOW | HOLD | BLOCK | FREEZE`. A signing request passes only if all hold:
+
+1. **State machine:** the payment went through `CREATED → VALIDATED → APPROVED → LIMIT_CHECKED → SIGN_REQUESTED` in order, maker ≠ checker, dual approval above a threshold, step timeouts, signed once.
+2. **Provenance:** caller has an mTLS identity (CN = service id), its container image digest is in the pinned allowlist, and the op type is allowed for that service.
+3. **Circuit breaker:** sliding-window (60 s / 600 s) count and sum per account, channel and global; ladder `NORMAL → HOLD_NEW → CHANNEL_FROZEN → GLOBAL_FROZEN`; reset needs two operators.
+4. **Sensitive ops / AI:** sensitive ops always go to human review. Markov + IsolationForest scores can only add reasons (HOLD), never BLOCK alone.
+
+Every decision is written to a hash-chained audit log **before** the response. Guard errors and guard downtime are fail-closed (BLOCK / signer rejects everything).
+
+## Target repository layout
+
+```text
+bank/        mock bank, one FastAPI service per file; bank/common/ = events, signing, clients, config
+guard/       api, state_machine, provenance, attestor, circuit_breaker, sensitive_ops,
+             decision (orchestration), reasons (AR+EN texts), audit_log, policies(.py/.yaml), anomaly/
+simulator/   normal_day.py (live), offline_generator.py (training data), attacks/
+infra/       nginx (mTLS), certs/, keys/, sql/init.sql, secrets/ (gitignored)
+scripts/     pin_images, verify_audit, run_baseline, run_guarded, report
+dashboard/   Streamlit app (Arabic, RTL)
+tests/       unit/, scenarios/ (12 scenarios, one test each), load/ (Locust)
+docs/        SPEC, CONTRACTS, TEAM_TASKS, BUILD_SEQUENCE, DECISIONS, ARCHITECTURE, DEMO
+```
+
+Fixed stack: Python 3.11, FastAPI, pydantic v2, Redis 7 Streams/ZSETs, PostgreSQL 16, Ed25519 (`cryptography`), numpy + scikit-learn, Streamlit, pytest (+ fakeredis), Locust, ruff, Docker Compose + Makefile. Record any deviation in `docs/DECISIONS.md`.
+
+## Commands (once the skeleton from P0-A exists)
+
+```bash
+make setup        # certs, keys, build, pin images, init DB
+make up / down
+make train        # offline generator + model training
+make test         # unit + scenarios (no Docker needed unless marked integration)
+make test-int     # needs compose up
+make bench        # Locust, writes p95
+make report       # results/metrics.md
+make verify-audit
+pytest tests/unit/test_x.py::test_name   # single test
+ruff check . && ruff format --check .
+```
+
+These targets do not exist until P0-A is merged; do not assume them earlier.
+
+## Rules every agent must follow
+
+1. **File ownership.** Only create or modify the files listed under "Files you own" in your task file. If another member's file needs a change, stop and report the exact change instead of making it. Reading any file is fine.
+2. **`docs/CONTRACTS.md` is frozen** (event envelope, training data schema, `baselines.json`, anomaly interface, `AuthorizeRequest/Response`, reason codes). Never edit it. Changes need approval from SEC-4 and the affected owner.
+3. **Task order.** Do your tasks in the order listed under your member name in `flow-guard-tasks/README.md`; do not start one before its dependencies are merged to `main`.
+4. **Plan first.** Reply with a short plan (files, functions, tests) and wait for "go" before writing code.
+5. **Code style.** Type hints everywhere, small pure functions for rules (testable without Docker), ruff clean, structured JSON logs with `payment_id` and `trace_id`, every random process takes `--seed` (default 42).
+6. **Independence.** The guard may import only the signing/event utilities from `bank/common/`; it must stay droppable in front of any existing gateway. It holds no bank signing keys.
+7. **Secrets.** Keys and certs go to `infra/secrets/` (gitignored). Each container mounts only its own key.
+8. **Reason codes.** Each new code needs Arabic and English text in `guard/reasons.py`. If you don't own that file, list the codes in your summary.
+9. **Tests with code.** Tests must not need Docker unless marked `@pytest.mark.integration`. Money is a 3-decimal string (JOD fils); canonical JSON is `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`.
+10. **Git.** Branch `<member>/<task-slug>` (e.g. `sec4/contracts`), commits `<area>: <what>`, PR to `main` titled `P<n>-<x>: <task>` with the agent summary and any requests to other members. Never push to `main` directly.
+11. **Finish with a summary:** files changed, how to run, what is left, requests to other members. The task is done only when its verify commands pass and `ruff check .` is clean.
+
+## Members and tracks
+
+SEC-4 (ثائر, team lead: repo, contracts, bank services, attacks, guard API, integration, red team, demo) · SEC-1 (certs, signer, mTLS/provenance, docs) · SEC-2 (signing keys, payroll, state machine, docs) · SEC-3 (DB schema, audit log, breaker, sensitive ops, Locust) · AI-1 (seed data, offline generator, dashboard, video) · AI-2 (Markov model, clean-machine run) · AI-3 (IsolationForest, thresholds, evaluation, numbers consistency). Details in `README.md` and the distribution doc.

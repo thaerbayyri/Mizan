@@ -1,0 +1,10 @@
+infra/secrets/
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+guard/anomaly/models/*.joblib
+results/
+.claude/settings.local.json
