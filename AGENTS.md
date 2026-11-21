@@ -6,10 +6,10 @@ Shared instructions for **any** AI coding agent (Claude Code, Codex, Gemini CLI,
 
 The repo is **documentation only** so far (plan, task prompts). The code base is built phase by phase (P0 → P5) by 7 team members, each with their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
 
-- Full technical spec (English): [`docs/SPEC.md`](docs/SPEC.md) (copy of `flow-guard-claude-code-prompt.md`; `docs/TEAM_TASKS.md` and `docs/BUILD_SEQUENCE.md` sit beside it). The folder skeleton with docstring-only stubs (each states its owner) exists since P0-A.
-- Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](خطة مشروع حارس تسلسل العمليات.md)
-- Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](حارس تسلسل العمليات توزيع المهام التفصيلي.md)
-- One file per task with a ready prompt: [`flow-guard-tasks/`](flow-guard-tasks/README.md) (index by member and by phase)
+- Full technical spec (English): [`docs/SPEC.md`](docs/SPEC.md) (copy of `tasks/flow-guard-claude-code-prompt.md`; `docs/TEAM_TASKS.md` and `docs/BUILD_SEQUENCE.md` sit beside it). The folder skeleton with docstring-only stubs (each states its owner) exists since P0-A.
+- Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](plan/خطة مشروع حارس تسلسل العمليات.md)
+- Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](tasks/حارس تسلسل العمليات توزيع المهام التفصيلي.md)
+- One file per task with a ready prompt: [`tasks/`](tasks/README.md) (index by member and by phase)
 - Project overview and team roles: [`README.md`](README.md)
 
 Docs are written in Arabic. Code, identifiers, commit messages and PR titles' technical parts are English.
@@ -62,7 +62,7 @@ These targets do not exist until P0-A is merged; do not assume them earlier.
 
 1. **File ownership.** Only create or modify the files listed under "Files you own" in your task file. If another member's file needs a change, stop and report the exact change instead of making it. Reading any file is fine.
 2. **`docs/CONTRACTS.md` is frozen** (event envelope, training data schema, `baselines.json`, anomaly interface, `AuthorizeRequest/Response`, reason codes). Never edit it. Changes need approval from SEC-4 and the affected owner.
-3. **Task order.** Do your tasks in the order listed under your member name in `flow-guard-tasks/README.md`; do not start one before its dependencies are merged to `main`.
+3. **Task order.** Do your tasks in the order listed under your member name in `tasks/README.md`; do not start one before its dependencies are merged to `main`.
 4. **Plan first.** Reply with a short plan (files, functions, tests) and wait for "go" before writing code.
 5. **Code style.** Type hints everywhere, small pure functions for rules (testable without Docker), ruff clean, structured JSON logs with `payment_id` and `trace_id`, every random process takes `--seed` (default 42).
 6. **Independence.** The guard may import only the signing/event utilities from `bank/common/`; it must stay droppable in front of any existing gateway. It holds no bank signing keys.
