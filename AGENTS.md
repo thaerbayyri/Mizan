@@ -11,6 +11,7 @@ Phase 0 foundations are on `main`: the full folder tree (every module is a docst
 - Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](plan/tasks/حارس تسلسل العمليات توزيع المهام التفصيلي.md)
 - One file per task with a ready prompt: [`plan/tasks/`](plan/tasks/README.md) (index by member and by phase)
 - Project overview and team roles: [`README.md`](README.md)
+- **Install, Docker usage, ports, troubleshooting: [`docs/SETUP.md`](docs/SETUP.md). Read it before running anything.**
 
 Docs are written in Arabic. Code, identifiers, commit messages and PR titles' technical parts are English.
 
@@ -57,6 +58,17 @@ ruff check . && ruff format --check .
 ```
 
 Working now: `setup`, `up`, `down`, `logs`, `test`, `test-int`, `lint`, `fmt`. The other targets print "not implemented yet (owner: X)" and exit 1 until their owner's task lands. Before the first run: `cp .env.example .env` and `pip install -e ".[dev]"`.
+
+## Setup and Docker (summary of docs/SETUP.md)
+
+- Prerequisites: Python 3.11, Docker Desktop running (Compose v2), git. `make` is optional; on Windows use the `docker compose` equivalents.
+- First run: `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`), then `python -m venv .venv`, activate it, `pip install -e ".[dev]"`.
+- Tests the way CI runs them: `python -P -m pytest -m "not integration"`. Lint: `python -m ruff check . && python -m ruff format --check .`.
+- Stack: `docker compose up -d --build`, status `docker compose --profile attack ps`, stop `docker compose --profile attack --profile sim down`. Attack profile: `docker compose --profile attack up -d --build rogue`.
+- Every app container runs `infra/docker/placeholder.py` until its owner replaces their entry's `command:`. Python services listen on 8000 inside the container; healthchecks hit `/health`.
+- The guard is on `guard_internal` only and is reached via `guard_nginx`; never attach it to `bank_net`.
+- Image deps are pinned in `infra/docker/requirements-*.txt`; when you add a dependency, add it there and to `pyproject.toml`, then verify with `docker compose --profile attack build --no-cache`.
+- Never run `docker compose down -v` (wipes the database) unless the user explicitly asks.
 
 ## Rules every agent must follow
 

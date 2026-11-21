@@ -10,6 +10,8 @@
 
 ## البدء السريع (Quickstart)
 
+> **الدليل الكامل للتثبيت وDocker وحل المشكلات: [`docs/SETUP.md`](docs/SETUP.md).** اقرأه قبل أول تشغيل.
+
 ```bash
 cp .env.example .env     # local-only settings
 make setup               # creates infra/secrets, runs cert/key scripts when present
@@ -17,6 +19,24 @@ make up                  # redis + postgres (more services are added per phase)
 make test                # pytest -m "not integration"
 make lint                # ruff check + format check
 ```
+
+### Docker
+
+```bash
+make up          # build images and start the full stack (13 services, all healthy)
+make ps          # status of every container
+make attack-up   # start the rogue container (profile attack)
+make down        # stop everything (volumes are kept)
+```
+
+| Service | URL from the host |
+| --- | --- |
+| payments_svc | http://localhost:8001/health |
+| guard (via guard_nginx) | http://localhost:8443/health |
+| dashboard | http://localhost:8501/health |
+| redis / postgres | localhost:6379 / localhost:5432 |
+
+Every app currently answers `/health` from a placeholder; owners replace it with the real service. The guard is reachable only through `guard_nginx`.
 
 Requires Python 3.11 and Docker. Install dev deps with `pip install -e ".[dev]"`.
 
