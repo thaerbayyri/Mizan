@@ -1,0 +1,104 @@
+# P0-H · واجهة النموذج والنسخة الوهمية
+
+| | |
+| --- | --- |
+| **العضو المسؤول** | AI-3 |
+| **المرحلة** | 0: الأساس المشترك (21 تشرين الثاني، 08:30 إلى 12:00) |
+| **البوابة التي تخدمها** | G0 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
+| **الفرع** | `ai3/interface` |
+| **يعتمد على** | P0-B |
+
+---
+
+## 1. قبل أن تبدأ
+
+- [ ] **P0-B** · ملف العقود المشتركة (SEC-4 (ثائر)) مدمجة في `main`. الملف: `phase0/P0-B_SEC-4_contracts.md`
+- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
+- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+
+## 2. خطوات التنفيذ
+
+1. جهّز الفرع:
+
+```bash
+git checkout main && git pull
+git checkout -b ai3/interface
+```
+
+2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
+3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
+4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
+5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
+6. افتح Pull Request إلى `main` بعنوان `P0-H: واجهة النموذج والنسخة الوهمية`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+
+## 3. البرومبت
+
+```text
+You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+guard service in front of a bank signing gateway that only allows signing when the payment
+went through every approval step in order, comes from a trusted service running an approved
+image, is within velocity limits, and does not look anomalous.
+
+Before doing anything, read these files fully:
+- docs/SPEC.md          (full technical specification — the source of truth)
+- docs/CONTRACTS.md     (frozen interfaces between teams — never change them)
+- docs/TEAM_TASKS.md    (who owns which file)
+
+Rules:
+1. Only create or modify the files listed under "Files you own" in my task. If you need a change
+   in a file owned by someone else, STOP and tell me exactly what change is needed instead of
+   making it. You may read any file.
+2. Never change docs/CONTRACTS.md. If the contract seems wrong, stop and explain why.
+3. Python 3.11, type hints everywhere, pydantic v2, small pure functions for rules, ruff clean.
+4. Every random process takes --seed (default 42) and is deterministic.
+5. Never commit secrets: keys and certs go to infra/secrets/ (gitignored).
+6. Every new reason code gets Arabic and English text in guard/reasons.py — if you don't own that
+   file, list the codes you need in your final summary.
+7. Write tests together with the code. Tests must not require Docker unless marked
+   @pytest.mark.integration.
+8. First reply with a short plan (files, functions, tests) and wait for my "go".
+   After implementing: run `ruff check . && ruff format --check .` and the tests listed under
+   "Verify", fix failures, then give me a summary with: files changed, how to run, what is
+   left, and any request for other team members.
+9. Commit in small logical commits. Message format: "<area>: <what>". Do not push to main.
+
+---
+MY TASK:
+
+Task (AI-3, files you own: guard/anomaly/__init__.py, guard/anomaly/stub.py,
+guard/anomaly/README.md, tests/unit/test_anomaly_interface.py):
+
+1. guard/anomaly/__init__.py exposes exactly the interface in docs/CONTRACTS.md:
+   AnomalyResult (re-exported from bank/common/contracts.py) and
+   score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult.
+   It selects the backend by env ANOMALY_BACKEND = "stub" (default) | "combined".
+   If the combined backend fails to load its model files, log an error and fall back to the stub,
+   but set a module-level flag MODEL_DEGRADED=True that the guard can expose on /health.
+   Any exception inside score() must be caught by a wrapper that returns
+   AnomalyResult(score=1.0, is_anomalous=True, top_factors=["تعذّر تقييم النموذج"], model="error")
+   so that the guard HOLDs rather than ALLOWs.
+2. stub.py: always returns score 0.0, is_anomalous False, model "stub".
+3. README.md: how the security team should call it, and the latency budget.
+
+Tests: stub returns valid result; wrapper converts exceptions to the HOLD-style result;
+backend selection by env; a timing test that score() with the stub takes < 1 ms.
+
+Verify: pytest tests/unit/test_anomaly_interface.py
+```
+
+## 4. التحقق (تشغّله أنت)
+
+```bash
+pytest tests/unit/test_anomaly_interface.py
+```
+
+المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+
+## 5. عند الانتهاء
+
+بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+
+- **P1-H** · الخصائص ونسخة Isolation Forest الأولى (AI-3)
+- **P2-E** · واجهة الحارس ومنطق القرار (SEC-4 (ثائر))
+
+**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
