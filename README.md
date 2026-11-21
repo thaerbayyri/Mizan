@@ -10,6 +10,8 @@
 
 ## البدء السريع (Quickstart)
 
+> **الدليل الكامل للتثبيت وDocker وحل المشكلات: [`docs/SETUP.md`](docs/SETUP.md).** اقرأه قبل أول تشغيل.
+
 ```bash
 cp .env.example .env     # local-only settings
 make setup               # creates infra/secrets, runs cert/key scripts when present
