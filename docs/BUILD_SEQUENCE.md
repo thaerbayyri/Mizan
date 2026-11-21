@@ -1,6 +1,6 @@
 # Build sequence and gates
 
-Derived from the phase table in `flow-guard-tasks/README.md`. Each gate G0..G4 closes a phase; do not start the next phase's dependent tasks before the gate is met.
+Derived from the phase table in `plan/tasks/README.md`. Each gate G0..G4 closes a phase; do not start the next phase's dependent tasks before the gate is met.
 
 | Phase | Goal | When | Gate |
 | --- | --- | --- | --- |
@@ -11,4 +11,4 @@ Derived from the phase table in `flow-guard-tasks/README.md`. Each gate G0..G4 c
 | 4 | Full verification and numbers: guarded attack, red team, Locust, dashboard, docs, clean run | 23 Nov | G4 |
 | 5 | Demo: script, `make demo`, backup video | 24 Nov | none |
 
-Task order per member: see `flow-guard-tasks/README.md`. Interfaces: `docs/CONTRACTS.md` (created by P0-B).
+Task order per member: see `plan/tasks/README.md`. Interfaces: `docs/CONTRACTS.md` (created by P0-B).
