@@ -75,3 +75,7 @@ These targets do not exist until P0-A is merged; do not assume them earlier.
 ## Members and tracks
 
 SEC-4 (ثائر, team lead: repo, contracts, bank services, attacks, guard API, integration, red team, demo) · SEC-1 (certs, signer, mTLS/provenance, docs) · SEC-2 (signing keys, payroll, state machine, docs) · SEC-3 (DB schema, audit log, breaker, sensitive ops, Locust) · AI-1 (seed data, offline generator, dashboard, video) · AI-2 (Markov model, clean-machine run) · AI-3 (IsolationForest, thresholds, evaluation, numbers consistency). Details in `README.md` and the distribution doc.
+
+## People
+
+thaer (SEC-4, lead) · omar (SEC-1, SEC-2) · obaida (SEC-3) · jodi (AI-2, AI-3) · tema (AI-1, plus AI help for jodi). Each has `plan/<name>-tasks/` with `ROLE_PROMPT.md` (paste first) and `TASKS.md` (ordered tasks, branches, dependencies). Use your own folder's prompt.
