@@ -22,6 +22,7 @@ extend-exclude = ["*.md", "plan"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = [
   "integration: needs docker compose up",
   "scenario: one of the 12 guard scenarios",
