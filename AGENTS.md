@@ -4,7 +4,7 @@ Shared instructions for **any** AI coding agent (Claude Code, Codex, Gemini CLI,
 
 ## Current state
 
-The repo is **documentation only** so far (plan, task prompts). The code base is built phase by phase (P0 → P5) by 7 team members, each with their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
+Phase 0 foundations are on `main`: the full folder tree (every module is a docstring-only stub naming its owner), `pyproject.toml`, `docker-compose.yml` (redis + postgres only), `Makefile`, CI, `guard/policies.yaml` and the frozen `docs/CONTRACTS.md` with its pydantic mirror `bank/common/contracts.py`. Business logic is built phase by phase (P0 → P5) by 5 people covering 7 tracks, each from their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
 
 - Full technical spec (English): [`docs/SPEC.md`](docs/SPEC.md) (copy of `plan/tasks/flow-guard-claude-code-prompt.md`; `docs/TEAM_TASKS.md` and `docs/BUILD_SEQUENCE.md` sit beside it). The folder skeleton with docstring-only stubs (each states its owner) exists since P0-A.
 - Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](plan/خطة مشروع حارس تسلسل العمليات.md)
@@ -41,7 +41,7 @@ docs/        SPEC, CONTRACTS, TEAM_TASKS, BUILD_SEQUENCE, DECISIONS, ARCHITECTUR
 
 Fixed stack: Python 3.11, FastAPI, pydantic v2, Redis 7 Streams/ZSETs, PostgreSQL 16, Ed25519 (`cryptography`), numpy + scikit-learn, Streamlit, pytest (+ fakeredis), Locust, ruff, Docker Compose + Makefile. Record any deviation in `docs/DECISIONS.md`.
 
-## Commands (once the skeleton from P0-A exists)
+## Commands
 
 ```bash
 make setup        # certs, keys, build, pin images, init DB
@@ -56,7 +56,7 @@ pytest tests/unit/test_x.py::test_name   # single test
 ruff check . && ruff format --check .
 ```
 
-These targets do not exist until P0-A is merged; do not assume them earlier.
+Working now: `setup`, `up`, `down`, `logs`, `test`, `test-int`, `lint`, `fmt`. The other targets print "not implemented yet (owner: X)" and exit 1 until their owner's task lands. Before the first run: `cp .env.example .env` and `pip install -e ".[dev]"`.
 
 ## Rules every agent must follow
 
