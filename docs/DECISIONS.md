@@ -9,3 +9,4 @@ Record any deviation from docs/SPEC.md here (date, decision, reason).
 - `rogue` uses a different base (`python:3.11-alpine`) so its image id can never match the pinned allowlist.
 - nginx fronts are plain HTTP on 8443 for now; SEC-1 adds mTLS in P2-C. Healthchecks use `127.0.0.1` because Alpine resolves `localhost` to IPv6 first.
 - Pre-created entries for teammates (owner in each comment): signer_gateway, signer_nginx, guard_nginx, docker-proxy (SEC-1), payroll_svc (SEC-2), dashboard and simulator (AI-1).
+- Image dependencies are pinned in `infra/docker/requirements-*.txt`: an unpinned no-cache build backtracked to an old pandas source release and failed. Bump pins deliberately, then rebuild with `--no-cache`.

@@ -1,8 +1,9 @@
-fastapi
-uvicorn[standard]
-pydantic>=2
-httpx
-redis
-psycopg[binary]
-cryptography
-pyyaml
+# Pinned for reproducible images (versions verified working on 2026-11-21).
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+httpx==0.28.1
+redis==8.1.0
+psycopg[binary]==3.3.9
+cryptography==50.0.2
+PyYAML==6.0.4
