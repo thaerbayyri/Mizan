@@ -8,6 +8,20 @@
 
 ---
 
+## البدء السريع (Quickstart)
+
+```bash
+cp .env.example .env     # local-only settings
+make setup               # creates infra/secrets, runs cert/key scripts when present
+make up                  # redis + postgres (more services are added per phase)
+make test                # pytest -m "not integration"
+make lint                # ruff check + format check
+```
+
+Requires Python 3.11 and Docker. Install dev deps with `pip install -e ".[dev]"`.
+
+---
+
 ## 1. خطة المشروع
 
 ### الأسئلة الأربعة التي يسألها الحارس

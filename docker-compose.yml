@@ -1,0 +1,32 @@
+# Only redis and postgres for now (M0). Other services are added by their owners.
+services:
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:16
+    env_file: [.env]
+    ports: ["5432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # TODO(SEC-4/P1-A): payments_svc, approvals_svc, limits_svc, payroll_svc
+  # TODO(SEC-1): signer_gateway + signer_nginx, guard_nginx, docker-proxy
+  # TODO(SEC-4/P2-E): guard
+  # TODO(AI-1/P2-J): dashboard
+  # TODO(SEC-4/P2-A): rogue (profile: attack)
+
+volumes:
+  redis_data:
+  pg_data:
