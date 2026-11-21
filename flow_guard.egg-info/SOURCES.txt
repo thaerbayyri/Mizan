@@ -1,7 +1,0 @@
-README.md
-pyproject.toml
-flow_guard.egg-info/PKG-INFO
-flow_guard.egg-info/SOURCES.txt
-flow_guard.egg-info/dependency_links.txt
-flow_guard.egg-info/requires.txt
-flow_guard.egg-info/top_level.txt
