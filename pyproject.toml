@@ -1,0 +1,28 @@
+[project]
+name = "flow-guard"
+version = "0.1.0"
+description = "Flow Guard: independent guard in front of a bank signing gateway"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "pydantic>=2", "httpx", "redis", "psycopg[binary]",
+  "cryptography", "pyyaml", "numpy", "pandas", "pyarrow", "scikit-learn", "joblib",
+  "faker", "streamlit",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "fakeredis", "ruff", "locust"]
+
+[tool.setuptools]
+packages = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.md", "flow-guard-tasks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs docker compose up",
+  "scenario: one of the 12 guard scenarios",
+]

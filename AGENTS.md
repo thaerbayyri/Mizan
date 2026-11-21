@@ -6,7 +6,7 @@ Shared instructions for **any** AI coding agent (Claude Code, Codex, Gemini CLI,
 
 The repo is **documentation only** so far (plan, task prompts). The code base is built phase by phase (P0 → P5) by 7 team members, each with their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
 
-- Full technical spec (English): [`flow-guard-claude-code-prompt.md`](flow-guard-claude-code-prompt.md). P0-A copies it to `docs/SPEC.md`, which then supersedes it.
+- Full technical spec (English): [`docs/SPEC.md`](docs/SPEC.md) (copy of `flow-guard-claude-code-prompt.md`; `docs/TEAM_TASKS.md` and `docs/BUILD_SEQUENCE.md` sit beside it). The folder skeleton with docstring-only stubs (each states its owner) exists since P0-A.
 - Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](خطة مشروع حارس تسلسل العمليات.md)
 - Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](حارس تسلسل العمليات توزيع المهام التفصيلي.md)
 - One file per task with a ready prompt: [`flow-guard-tasks/`](flow-guard-tasks/README.md) (index by member and by phase)

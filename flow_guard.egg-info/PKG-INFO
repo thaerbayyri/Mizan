@@ -1,0 +1,26 @@
+Metadata-Version: 2.4
+Name: flow-guard
+Version: 0.1.0
+Summary: Flow Guard: independent guard in front of a bank signing gateway
+Requires-Python: >=3.11
+Requires-Dist: fastapi
+Requires-Dist: uvicorn[standard]
+Requires-Dist: pydantic>=2
+Requires-Dist: httpx
+Requires-Dist: redis
+Requires-Dist: psycopg[binary]
+Requires-Dist: cryptography
+Requires-Dist: pyyaml
+Requires-Dist: numpy
+Requires-Dist: pandas
+Requires-Dist: pyarrow
+Requires-Dist: scikit-learn
+Requires-Dist: joblib
+Requires-Dist: faker
+Requires-Dist: streamlit
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-asyncio; extra == "dev"
+Requires-Dist: fakeredis; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: locust; extra == "dev"
