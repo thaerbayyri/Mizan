@@ -1,15 +1,30 @@
-.PHONY: setup up down logs test test-int lint fmt train sim baseline guarded demo bench report verify-audit
+.PHONY: setup build prefetch ps attack-up up down logs test test-int lint fmt train sim baseline guarded demo bench report verify-audit
 
 setup:
 	mkdir -p infra/secrets
 	@if [ -f infra/certs/gen_certs.sh ]; then sh infra/certs/gen_certs.sh; fi
 	@if grep -q "def " infra/keys/gen_keys.py; then python infra/keys/gen_keys.py; fi
 
-up:
-	docker compose up -d
+env:
+	@test -f .env || cp .env.example .env
+
+build: env
+	docker compose --profile attack build
+
+prefetch: env
+	docker compose --profile attack pull --ignore-buildable
+
+up: env
+	docker compose up -d --build
+
+ps:
+	docker compose --profile attack ps
+
+attack-up: env
+	docker compose --profile attack up -d --build rogue
 
 down:
-	docker compose down
+	docker compose --profile attack --profile sim down
 
 logs:
 	docker compose logs -f

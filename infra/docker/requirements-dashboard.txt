@@ -1,0 +1,3 @@
+-r requirements-bank.txt
+streamlit
+pandas

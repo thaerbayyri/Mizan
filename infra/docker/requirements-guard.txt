@@ -1,0 +1,6 @@
+-r requirements-bank.txt
+numpy
+pandas
+pyarrow
+scikit-learn
+joblib
