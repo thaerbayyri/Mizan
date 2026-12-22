@@ -20,6 +20,7 @@ import httpx
 import redis
 from fastapi import FastAPI, HTTPException, Query, Request
 
+from bank.common.config import load_settings
 from bank.common.contracts import AuthorizeRequest, AuthorizeResponse, Event
 from bank.common.db import db_conn
 from bank.common.service_base import build_and_emit
@@ -41,7 +42,7 @@ GUARD_TLS_KEY_PATH = os.getenv("GUARD_TLS_KEY_PATH", "/run/secrets/guard.key")
 CA_CERT_PATH = os.getenv("CA_CERT_PATH", "/run/secrets/ca.crt")
 SIGNER_NGINX_URL = os.getenv("SIGNER_NGINX_URL", "https://signer_nginx:8443")
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://flowguard:flowguard@postgres:5432/flowguard")
+DATABASE_URL = load_settings("guard").database_url
 
 
 def _load_events_for_payment(payment_id: str) -> list[Event]:
@@ -149,24 +150,16 @@ def _enqueue_review(
     reason_codes: list[str],
     risk_score: float,
 ) -> None:
+    del ctx, risk_score
     with db_conn(DATABASE_URL) as conn, conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO review_queue (payment_id, reason_codes, risk_score, status, payload)
-            VALUES (%s, %s::jsonb, %s, 'PENDING', %s::jsonb)
+            INSERT INTO review_queue (payment_id, reason_codes, status, reviewers)
+            VALUES (%s, %s::jsonb, 'pending', '[]'::jsonb)
             """,
             (
                 req.payment_id,
                 json.dumps(reason_codes, ensure_ascii=False),
-                risk_score,
-                json.dumps(
-                    {
-                        **req.model_dump(mode="json"),
-                        "account_id": ctx.account_id,
-                        "beneficiary_id": ctx.beneficiary_id,
-                    },
-                    ensure_ascii=False,
-                ),
             ),
         )
         conn.commit()

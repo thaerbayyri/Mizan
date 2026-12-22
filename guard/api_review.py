@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import json
-import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from bank.common.config import load_settings
 from bank.common.db import db_conn
 from guard import audit_log
 from guard.review import ReviewError, ReviewItem, apply_review_action
 
 router = APIRouter(tags=["review", "breaker"])
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://flowguard:flowguard@postgres:5432/flowguard")
+DATABASE_URL = load_settings("guard").database_url
 
 
 class ReviewActionBody(BaseModel):
@@ -33,9 +33,9 @@ def list_pending_reviews() -> list[dict[str, Any]]:
     with db_conn(DATABASE_URL, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT id, payment_id, reason_codes, risk_score, status, payload, created_at
+            SELECT id, payment_id, reason_codes, status, created_at, reviewers
             FROM review_queue
-            WHERE status = 'PENDING'
+            WHERE status = 'pending'
             ORDER BY id DESC
             """
         )
@@ -45,10 +45,9 @@ def list_pending_reviews() -> list[dict[str, Any]]:
             "id": int(r["id"]),
             "payment_id": str(r["payment_id"]),
             "reason_codes": r["reason_codes"],
-            "risk_score": float(r["risk_score"]),
             "status": r["status"],
-            "payload": r["payload"],
             "created_at": str(r["created_at"]),
+            "reviewers": r["reviewers"],
         }
         for r in rows
     ]
@@ -60,7 +59,7 @@ def act_on_review(review_id: int, body: ReviewActionBody) -> dict[str, Any]:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, payment_id, reason_codes, status, payload
+                SELECT id, payment_id, reason_codes, status, reviewers
                 FROM review_queue
                 WHERE id = %s
                 """,
@@ -70,16 +69,13 @@ def act_on_review(review_id: int, body: ReviewActionBody) -> dict[str, Any]:
             if row is None:
                 raise HTTPException(status_code=404, detail="Review item not found")
 
-            payload = row["payload"] if isinstance(row["payload"], dict) else {}
-            approvers = list(payload.get("approvers", []))
-            actors = set(payload.get("actors", []))
+            approvers = list(row["reviewers"] or [])
             item = ReviewItem(
                 review_id=int(row["id"]),
                 payment_id=str(row["payment_id"]),
                 reason_codes=list(row["reason_codes"] or []),
-                makers_and_checkers=actors,
                 approvers=approvers,
-                status=str(row["status"]),
+                status=str(row["status"]).upper(),
             )
             try:
                 new_status = apply_review_action(
@@ -91,10 +87,10 @@ def act_on_review(review_id: int, body: ReviewActionBody) -> dict[str, Any]:
             except ReviewError as exc:
                 raise HTTPException(status_code=403, detail=str(exc)) from exc
 
-            payload["approvers"] = item.approvers
+            db_status = new_status.lower()
             cur.execute(
-                "UPDATE review_queue SET status = %s, payload = %s::jsonb WHERE id = %s",
-                (new_status, json.dumps(payload, ensure_ascii=False), review_id),
+                "UPDATE review_queue SET status = %s, reviewers = %s::jsonb WHERE id = %s",
+                (db_status, json.dumps(item.approvers, ensure_ascii=False), review_id),
             )
         audit_log.append(
             conn,
@@ -107,7 +103,7 @@ def act_on_review(review_id: int, body: ReviewActionBody) -> dict[str, Any]:
                 "action": body.action,
             },
         )
-    return {"id": review_id, "payment_id": item.payment_id, "status": new_status}
+    return {"id": review_id, "payment_id": item.payment_id, "status": db_status}
 
 
 @router.get("/breaker")

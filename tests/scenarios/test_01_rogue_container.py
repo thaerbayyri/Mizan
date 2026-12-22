@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import ssl
 from uuid import uuid4
 
 import httpx
@@ -26,12 +27,15 @@ def test_01_rogue_container_blocked() -> None:
     }
 
     # Request without client certificate must be rejected by nginx (400).
-    with httpx.Client(verify=ca_crt, timeout=5.0) as client:
+    no_cert_ctx = ssl.create_default_context(cafile=ca_crt)
+    with httpx.Client(verify=no_cert_ctx, timeout=5.0) as client:
         resp_no_cert = client.post(f"{guard_url}/authorize", json=payload)
     assert resp_no_cert.status_code == 400
 
     # Request from host (unattested IP) with stolen cert must be BLOCKed with UNTRUSTED_SOURCE.
-    with httpx.Client(verify=ca_crt, cert=(rogue_crt, rogue_key), timeout=5.0) as client:
+    rogue_ctx = ssl.create_default_context(cafile=ca_crt)
+    rogue_ctx.load_cert_chain(rogue_crt, rogue_key)
+    with httpx.Client(verify=rogue_ctx, timeout=5.0) as client:
         resp = client.post(f"{guard_url}/authorize", json=payload)
     assert resp.status_code == 200
     body = resp.json()

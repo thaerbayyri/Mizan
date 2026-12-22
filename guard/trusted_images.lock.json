@@ -1,0 +1,14 @@
+{
+  "approvals_svc": [
+    "sha256:d5ec01591260c7e4fee71a15993ade5f00a09f475081daae76d4c65276864c94"
+  ],
+  "limits_svc": [
+    "sha256:d5ec01591260c7e4fee71a15993ade5f00a09f475081daae76d4c65276864c94"
+  ],
+  "payments_svc": [
+    "sha256:d5ec01591260c7e4fee71a15993ade5f00a09f475081daae76d4c65276864c94"
+  ],
+  "payroll_svc": [
+    "sha256:d5ec01591260c7e4fee71a15993ade5f00a09f475081daae76d4c65276864c94"
+  ]
+}

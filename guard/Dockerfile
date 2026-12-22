@@ -1,8 +1,8 @@
 FROM python:3.11-slim
 
 WORKDIR /app
-COPY infra/docker/requirements-guard.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY infra/docker/requirements-bank.txt infra/docker/requirements-guard.txt /tmp/req/
+RUN pip install --no-cache-dir -r /tmp/req/requirements-guard.txt
 
 RUN useradd -m -u 10001 guarduser
 

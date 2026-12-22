@@ -50,21 +50,21 @@
 
 ## Gate G2 — الهجوم والحارس الحتمي (Phase 2)
 
-- **الحالة:** `IN_PROGRESS` (كل الكود والاختبارات غير المعتمدة على Docker خضراء؛ بانتظار تشغيل اختبارات التكامل على Docker Compose)
+- **الحالة:** `PASS`
 - **التاريخ:** 2026-12-22
 - **الخطة:** [`plans/phases/phase-2-attack-and-deterministic-guard.md`](plans/phases/phase-2-attack-and-deterministic-guard.md)
 
 | المعيار | أمر التحقق | الحالة | ملاحظات |
 | --- | --- | --- | --- |
-| `P2-A`: الحاوية الدخيلة وخط الأساس (`results/baseline.json`) | `python -P -m pytest -m integration tests/integration/test_baseline_attack.py` | `CODE_READY` | `rogue/Dockerfile` + `attacker.py` + `binance_replay.py` + `run_baseline.py`؛ بانتظار تشغيل Docker بوضع `legacy` |
+| `P2-A`: الحاوية الدخيلة وخط الأساس (`results/baseline.json`) | `python -P -m pytest -m integration tests/integration/test_baseline_attack.py` | `PASS` | `50/50` طلبات غير مصرح بها نجحت في وضع `legacy` (`results/baseline.json`) |
 | `P2-B`: السياسات وآلة الحالات ومنع التكرار (السيناريوهات 2، 3، 4، 5) | `python -P -m pytest tests/unit/test_policies.py tests/unit/test_state_machine.py && python -P -m pytest -m scenario -k "02 or 03 or 04 or 05"` | `PASS` | كل اختبارات الوحدة والسيناريوهات 02–05 خضراء (`< 5 ms`) |
-| `P2-C`: mTLS وإثبات المصدر وتثبيت الصور (السيناريو 1) | `python scripts/pin_images.py && python -P -m pytest tests/unit/test_provenance.py && python -P -m pytest -m "integration and scenario" -k 01` | `CODE_READY` | اختبارات الوحدة خضراء (7/7)؛ اختبار التكامل `01` و`pin_images.py` بانتظار Docker |
-| `P2-D`: بوابة التوقيع بالوضع المحمي + fail-closed (السيناريو 11) | `python -P -m pytest -m integration tests/integration/test_signer_guarded.py tests/scenarios/test_11_fail_closed.py` | `CODE_READY` | التحقق من CN + `X-Guard-Token` + nonce في Redis مفعّل في `signer_gateway.py` |
-| `P2-E`: واجهة الحارس ومنطق القرار و`guard/reasons.py` و`guard/token.py` | `python -P -m pytest tests/unit/test_decision.py tests/unit/test_reasons.py && python -P -m pytest -m integration tests/integration/test_guard_flow.py` | `CODE_READY` | اختبارات الوحدة خضراء (7/7)؛ اختبار التكامل بانتظار Docker |
-| `P2-F`: العمليات الحساسة وقائمة المراجعة وربط القاطع (السيناريو 8) | `python -P -m pytest tests/unit/test_sensitive_ops.py tests/scenarios/test_08_sensitive.py` | `PASS` | اختبارات الوحدة والسيناريو 08 خضراء؛ `api_review.py` مربوط بـ `guard/api.py` |
+| `P2-C`: mTLS وإثبات المصدر وتثبيت الصور (السيناريو 1) | `python scripts/pin_images.py && python -P -m pytest tests/unit/test_provenance.py && python -P -m pytest -m "integration and scenario" -k 01` | `PASS` | `trusted_images.lock.json` مثبّتة، والسيناريو 01 أخضر (بدون شهادة=400، شهادة مسروقة=`BLOCK/UNTRUSTED_SOURCE`) |
+| `P2-D`: بوابة التوقيع بالوضع المحمي + fail-closed (السيناريو 11) | `python -P -m pytest -m integration tests/integration/test_signer_guarded.py tests/scenarios/test_11_fail_closed.py` | `PASS` | الطلبات المباشرة لبوابة التوقيع مرفوضة بـ `403` بدون أي صفوف جديدة |
+| `P2-E`: واجهة الحارس ومنطق القرار و`guard/reasons.py` و`guard/token.py` | `python -P -m pytest tests/unit/test_decision.py tests/unit/test_reasons.py && python -P -m pytest -m integration tests/integration/test_guard_flow.py` | `PASS` | `test_guard_flow` أخضر مع أسباب عربية في الاستجابة |
+| `P2-F`: العمليات الحساسة وقائمة المراجعة وربط القاطع (السيناريو 8) | `python -P -m pytest tests/unit/test_sensitive_ops.py tests/scenarios/test_08_sensitive.py && python -P -m pytest -m integration tests/integration/test_review.py` | `PASS` | متوافق مع مخطط `review_queue`، والسيناريو 08 و`/review` و`/breaker` خضراء |
 | `P2-G`: تدريب Markov على البيانات الحقيقية | `python -m guard.anomaly.train_markov --data data/sim && python -P -m pytest tests/unit/test_markov.py` + `results/markov_eval.md` | `PASS` | كشف التواطؤ 100.00%، معدل الإيقاف الطبيعي 0.62% عند `0.995` |
 | `P2-H`: تدريب IForest و`guard/anomaly/models/baselines.json` | `python -m guard.anomaly.train_iforest --data data/sim && python -m guard.anomaly.baselines --data data/sim && python -P -m pytest tests/unit/test_baselines.py` | `PASS` | `iforest.joblib` (48,020 صفاً) + `baselines.json` (`swift@10:00` = `628,559.52 JOD`) |
-| `P2-J`: هيكل لوحة Streamlit (`8501:8501`, `/_stcore/health`) | `docker compose ps dashboard` → `healthy` | `CODE_READY` | `dashboard/app.py` (عربي RTL) + `Dockerfile` + منفذ `8501:8501` |
+| `P2-J`: هيكل لوحة Streamlit (`8501:8501`, `/_stcore/health`) | `docker compose ps dashboard` → `healthy` | `PASS` | `mizan-dashboard-1` `healthy` على `8501:8501` |
 
 ---
 

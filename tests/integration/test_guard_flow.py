@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 import os
+import ssl
 from uuid import uuid4
 
 import httpx
 import pytest
 
 
+def _mtls_ctx() -> ssl.SSLContext:
+    ctx = ssl.create_default_context(cafile="infra/secrets/certs/ca.crt")
+    ctx.load_cert_chain(
+        "infra/secrets/certs/payments_svc.crt", "infra/secrets/certs/payments_svc.key"
+    )
+    return ctx
+
+
 @pytest.mark.integration
 def test_guard_health_and_unapproved_blocked() -> None:
     guard_url = os.getenv("GUARD_URL", "https://localhost:8443")
-    ca_crt = "infra/secrets/certs/ca.crt"
-    cert = ("infra/secrets/certs/payments_svc.crt", "infra/secrets/certs/payments_svc.key")
-    with httpx.Client(verify=ca_crt, cert=cert, timeout=5.0) as client:
+    with httpx.Client(verify=_mtls_ctx(), timeout=5.0) as client:
         health = client.get(f"{guard_url}/health")
         assert health.status_code == 200
         assert health.json()["policy_loaded"] is True
