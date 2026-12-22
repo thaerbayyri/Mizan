@@ -17,9 +17,12 @@ from pydantic import BaseModel
 from bank.common.clock import now_utc
 from bank.common.db import db_conn
 from bank.common.service_base import build_and_emit, create_service_app
+from bank.common.signing import load_registry, verify_token
 
 SERVICE_ID = "signer_gateway"
 AMOUNT_RE = re.compile(r"^\d+\.\d{3}$")
+MAX_TOKEN_TTL_S = 30.0
+NONCE_TTL_S = 60
 
 app = create_service_app(SERVICE_ID, title="Flow Guard — Signer Gateway")
 
@@ -33,19 +36,66 @@ class SignRequest(BaseModel):
     op_type: str
 
 
-def authorize_caller(request: Request) -> None:
+def authorize_caller(request: Request, body: SignRequest | None = None) -> None:
     """Validate caller authorization based on ``SIGNER_MODE``.
 
-    Phase 1 implements ``legacy`` only (accepts any caller). Guarded mode mTLS
-    and guard-token verification are implemented in Phase 2 (P2-D).
+    - ``legacy``: accepts any caller (models today's vulnerable bank).
+    - ``guarded``: requires ``X-Client-CN == "guard"`` AND a valid Ed25519
+      ``X-Guard-Token`` bound to payment_id, amount_jod, channel, decision=ALLOW,
+      exp <= 30 s, and an unused nonce stored in Redis for 60 s.
     """
     mode = app.state.settings.signer_mode
     if mode == "legacy":
         return
-    raise HTTPException(
-        status_code=403,
-        detail=f"SIGNER_MODE={mode!r} requires guard authorization (not yet active in Phase 1)",
-    )
+
+    if mode != "guarded":
+        raise HTTPException(status_code=403, detail=f"Unknown SIGNER_MODE={mode!r}")
+
+    client_cn = request.headers.get("X-Client-CN")
+    if client_cn != "guard":
+        raise HTTPException(status_code=403, detail="UNTRUSTED_CALLER_CN")
+
+    token = request.headers.get("X-Guard-Token")
+    if not token:
+        raise HTTPException(status_code=403, detail="MISSING_GUARD_TOKEN")
+
+    registry_path = app.state.settings.registry_path
+    registry = getattr(app.state, "registry", None)
+    if not registry:
+        try:
+            registry = load_registry(registry_path)
+            app.state.registry = registry
+        except Exception as exc:
+            raise HTTPException(status_code=403, detail="REGISTRY_UNAVAILABLE") from exc
+
+    guard_pub = registry.get("guard")
+    if guard_pub is None:
+        raise HTTPException(status_code=403, detail="GUARD_KEY_MISSING")
+
+    import time
+
+    now = time.time()
+    payload = verify_token(token, guard_pub, now=now)
+    if payload is None:
+        raise HTTPException(status_code=403, detail="INVALID_OR_EXPIRED_GUARD_TOKEN")
+
+    if payload.get("decision") != "ALLOW":
+        raise HTTPException(status_code=403, detail="GUARD_TOKEN_NOT_ALLOW")
+
+    if float(payload["exp"]) - now > MAX_TOKEN_TTL_S + 1.0:
+        raise HTTPException(status_code=403, detail="GUARD_TOKEN_TTL_EXCEEDED")
+
+    if body is not None and (
+        payload.get("payment_id") != body.payment_id
+        or payload.get("amount_jod") != body.amount_jod
+        or payload.get("channel") != body.channel
+    ):
+        raise HTTPException(status_code=403, detail="GUARD_TOKEN_MISMATCH")
+
+    nonce = str(payload["nonce"])
+    claimed = app.state.redis.set(f"signer:nonce:{nonce}", "1", nx=True, ex=NONCE_TTL_S)
+    if not claimed:
+        raise HTTPException(status_code=403, detail="GUARD_TOKEN_REPLAY")
 
 
 def _parse_amount(amount_jod: str) -> Decimal:
@@ -62,7 +112,7 @@ def _parse_amount(amount_jod: str) -> Decimal:
 
 @app.post("/sign")
 def sign_payment(body: SignRequest, request: Request) -> dict[str, str]:
-    authorize_caller(request)
+    authorize_caller(request, body)
     settings = app.state.settings
     amount = _parse_amount(body.amount_jod)
     signed_at = now_utc()
