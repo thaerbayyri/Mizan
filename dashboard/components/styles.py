@@ -266,7 +266,7 @@ def loss_comparison_svg(legacy_loss: float, guarded_loss: float) -> str:
         <span class="fg-card-title">الخسارة التراكمية مقارنةً بوضع بدون حارس</span>
         <span class="fg-card-meta">JOD · live</span>
       </div>
-      <svg viewBox="0 0 560 190" style="width:100%;height:auto" role="img" aria-label="مخطط مقارنة الخسارة التراكمية">
+      <svg viewBox="0 0 560 190" direction="ltr" style="width:100%;height:auto;direction:ltr" role="img" aria-label="مخطط مقارنة الخسارة التراكمية">
         <line x1="56" y1="24" x2="540" y2="24" stroke="var(--fg-border)" stroke-dasharray="3 3" />
         <line x1="56" y1="94" x2="540" y2="94" stroke="var(--fg-border)" stroke-dasharray="3 3" />
         <line x1="56" y1="164" x2="540" y2="164" stroke="var(--fg-border)" />
@@ -279,9 +279,11 @@ def loss_comparison_svg(legacy_loss: float, guarded_loss: float) -> str:
           points="56,164 540,{y_guarded}" />
         <circle cx="540" cy="{y_legacy}" r="4" fill="var(--fg-block)" />
         <circle cx="540" cy="{y_guarded}" r="4" fill="var(--fg-allow)" />
-        <text x="532" y="{max(16, y_legacy - 6)}" text-anchor="end" font-size="11" fill="var(--fg-block)">بدون حارس ({legacy_loss:,.0f} د.أ)</text>
-        <text x="532" y="{max(150, y_guarded - 8)}" text-anchor="end" font-size="11" fill="var(--fg-allow)">مع الحارس ({guarded_loss:,.3f} د.أ)</text>
       </svg>
+      <div style="display:flex;gap:1.25rem;flex-wrap:wrap;font-size:0.78rem;padding-top:0.4rem">
+        <span style="color:var(--fg-block);font-weight:600">-- بدون حارس ({legacy_loss:,.0f} د.أ)</span>
+        <span style="color:var(--fg-allow);font-weight:600">— مع الحارس ({guarded_loss:,.3f} د.أ)</span>
+      </div>
     </div>
     """
 
