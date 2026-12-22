@@ -25,7 +25,12 @@ fi
 run_step "train-eval" "$PY" -m guard.anomaly.evaluate
 run_step "unit-tests" "$PY" -P -m pytest -m "not integration" --ignore=tests/unit/test_certs.py
 run_step "scenarios" "$PY" scripts/run_all_scenarios.py
-run_step "redteam" "$PY" -P -m pytest tests/redteam
+if curl -kfsS https://localhost:8443/health >/dev/null 2>&1; then
+  run_step "redteam-live" "$PY" -P -m pytest tests/redteam -v
+else
+  echo "==> [SKIP] redteam-live (live stack not reachable at https://localhost:8443)"
+  run_step "redteam-unit" "$PY" -P -m pytest tests/redteam -m "not integration" -v
+fi
 run_step "guarded-attack" "$PY" scripts/run_guarded.py --duration 5 --rate 10 --seed 42
 run_step "report" "$PY" scripts/report.py
 run_step "numbers-consistency" "$PY" -P -m pytest tests/unit/test_numbers_consistency.py

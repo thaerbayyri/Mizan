@@ -102,7 +102,7 @@ def test_anomaly_only_holds_never_blocks() -> None:
         pub,
         audit_calls,
         anomaly_fn=lambda r, h: AnomalyResult(
-            score=0.99, is_anomalous=True, top_factors=["شذوذ"], model="markov"
+            score=0.99, is_anomalous=True, top_factors=["anomaly"], model="markov"
         ),
     )
     ctx = DecisionContext(

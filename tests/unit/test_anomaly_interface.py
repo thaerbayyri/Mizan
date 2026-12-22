@@ -45,7 +45,7 @@ def test_wrapper_converts_exception_to_hold_result(monkeypatch: pytest.MonkeyPat
     assert result.score == 1.0
     assert result.is_anomalous is True
     assert result.model == "error"
-    assert result.top_factors == ["تعذّر تقييم النموذج"]
+    assert result.top_factors == ["Model evaluation failed"]
 
 
 def test_combined_backend_missing_falls_back_and_sets_degraded(

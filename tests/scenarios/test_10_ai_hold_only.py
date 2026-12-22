@@ -31,7 +31,7 @@ def test_10_ai_only_holds_never_blocks() -> None:
         breaker=None,
         audit_append=lambda **kwargs: audit_calls.append(kwargs) or kwargs,
         anomaly_score=lambda r, h: AnomalyResult(
-            score=1.0, is_anomalous=True, top_factors=["تسلسل غير مألوف"], model="combined"
+            score=1.0, is_anomalous=True, top_factors=["Unusual sequence"], model="combined"
         ),
     )
     ctx = DecisionContext(

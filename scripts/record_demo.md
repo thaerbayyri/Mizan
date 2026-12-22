@@ -1,22 +1,22 @@
-# قائمة تجهيز وتسجيل الفيديو الاحتياطي (`scripts/record_demo.md`)
+# Backup Video Recording Checklist (`scripts/record_demo.md`)
 
-- **البرنامج المقترح:** OBS Studio أو مسجّل الشاشة المدمج في Windows (`Win + G`).
-- **الدقة:** `1280 × 720` (مناسبة لأجهزة العرض في الهاكاثون).
-- **التنسيق:** `MP4 (H.264)` · **المدة:** `≤ 3 دقائق`.
-- **مكان الحفظ:** `docs/demo.mp4` (لا يُرفع إلى Git مباشرةً إذا كان كبيراً — استخدم Git LFS أو رابط خارجي).
+- **Recommended software:** OBS Studio or built-in Windows screen recorder (`Win + G`).
+- **Resolution:** `1280 × 720` (well-suited for hackathon projectors).
+- **Format:** `MP4 (H.264)` · **Duration:** `≤ 3 minutes`.
+- **Output location:** `docs/demo.mp4` (do not commit large binaries directly to Git — use Git LFS or an external link).
 
-## تخطيط الشاشة
+## Screen Layout
 
-- **اليمين (65%):** المتصفح على `http://localhost:8501` بملء الارتفاع (تبويبات لوحة المراقبة العربية).
-- **اليسار (35%):** الطرفية تشغّل `python scripts/demo.py`.
+- **Left (65%):** Browser open at `http://localhost:8501` at full height (Flow Guard monitoring dashboard tabs).
+- **Right (35%):** Terminal running `python scripts/demo.py`.
 
-## الخطوات قبل بدء التسجيل
+## Steps Before Recording
 
-1. تأكد أن جميع الحاويات `healthy`: `docker compose --profile attack ps`.
-2. أطفئ الإشعارات وأغلق النوافذ غير اللازمة.
-3. أضف ترجمات عربية قصيرة لكل خطوة من [`docs/DEMO.md`](../docs/DEMO.md):
-   - الخطوة 1: لوحة المراقبة والوضع الطبيعي
-   - الخطوة 2: الهجوم بدون حارس (`Legacy`)
-   - الخطوة 3: صد الهجوم مع الحارس (`Guarded` — `50/50 BLOCK` في `0.234s`)
-   - الخطوة 4: التحقق من سجل التدقيق والنتائج
-4. راجع الفيديو بعد التصدير وتأكد أن الصوت والنص والرسوم واضحة عند `1280×720`.
+1. Verify all containers are `healthy`: `docker compose --profile attack ps`.
+2. Turn off notifications and close unnecessary windows.
+3. Add short captions for each step from [`docs/DEMO.md`](../docs/DEMO.md):
+   - Step 1: Monitoring dashboard and normal state
+   - Step 2: Attack without guard (`Legacy`)
+   - Step 3: Attack stopped with guard (`Guarded` — `50/50 BLOCK` in `0.234s`)
+   - Step 4: Audit log verification and results
+4. Review the exported video and confirm audio, text, and charts are legible at `1280×720`.

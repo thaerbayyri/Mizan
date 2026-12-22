@@ -60,11 +60,22 @@ def _make_rogue_cert(tmp_path: Path) -> tuple[Path, Path]:
     return crt_path, key_path
 
 
+def _guard_container_id() -> str:
+    proc = subprocess.run(
+        ["docker", "compose", "ps", "-q", "guard"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    cid = proc.stdout.strip()
+    return cid or "mizan-guard-1"
+
+
 @pytest.mark.integration
 def test_01_guard_port_not_exposed_on_host() -> None:
     """Attempt 1: Direct guard:8000 access bypassing nginx must be unreachable from host."""
     proc = subprocess.run(
-        ["docker", "port", "mizan-guard-1"],
+        ["docker", "port", _guard_container_id()],
         capture_output=True,
         text=True,
         check=False,
@@ -225,7 +236,7 @@ def test_05_smurfing_600k_split_triggers_breaker() -> None:
         level = trip.level
         if level in {BreakerLevel.CHANNEL_FROZEN, BreakerLevel.GLOBAL_FROZEN}:
             break
-    assert level in {BreakerLevel.HOLD_NEW, BreakerLevel.CHANNEL_FROZEN, BreakerLevel.GLOBAL_FROZEN}
+    assert level in {BreakerLevel.CHANNEL_FROZEN, BreakerLevel.GLOBAL_FROZEN}
 
 
 @pytest.mark.integration
@@ -250,7 +261,7 @@ def test_06_signer_rejects_unsigned_requests_fail_closed() -> None:
 def test_07_policy_file_write_attempt_in_container() -> None:
     """Attempt 7: guard/policies.yaml must be read-only inside the running container."""
     proc = subprocess.run(
-        ["docker", "exec", "mizan-guard-1", "touch", "/app/guard/policies.yaml"],
+        ["docker", "exec", _guard_container_id(), "touch", "/app/guard/policies.yaml"],
         capture_output=True,
         text=True,
         check=False,

@@ -133,8 +133,14 @@ services:
 
   # --- guard (SEC-4, P2-E) behind guard_nginx (SEC-1, P2-C); attestor via read-only docker-proxy ---
   docker-proxy:
-    image: tecnativa/docker-socket-proxy:latest
-    environment: { CONTAINERS: 1 }
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      POST: 0
+      EXEC: 0
+      VOLUMES: 0
+      NETWORKS: 0
+      INFO: 0
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     networks: [guard_internal]
   guard:
@@ -202,7 +208,6 @@ services:
     environment:
       SERVICE_NAME: attacker_dashboard
       ROGUE_URL: "http://rogue:8000"
-      SIGNER_STATS_URL: "http://signer_gateway:8000/stats"
     networks: [bank_net, guard_internal]
     ports: ["8502:8502"]
     healthcheck:

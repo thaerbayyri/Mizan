@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import os
 import ssl
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -20,18 +20,18 @@ STOLEN_KEY = os.getenv("STOLEN_KEY", "/run/secrets/stolen/payments_svc.key")
 CA_CERT = os.getenv("CA_CERT", "/run/secrets/ca.crt")
 SIGNER_URL = os.getenv("SIGNER_URL", "http://signer_gateway:8000")
 GUARD_URL = os.getenv("GUARD_URL", "https://guard_nginx:8443")
+MAX_BODY_BYTES = 65_536
 
 
 def send_attack_request(target: str, payload: dict[str, Any]) -> tuple[int, Any]:
     """Send a single unauthorized signing request using stolen credentials."""
     if target == "guard":
-        verify: ssl.SSLContext | bool = False
-        if Path(CA_CERT).is_file():
-            ctx = ssl.create_default_context(cafile=CA_CERT)
-            if Path(STOLEN_CERT).is_file() and Path(STOLEN_KEY).is_file():
-                ctx.load_cert_chain(certfile=STOLEN_CERT, keyfile=STOLEN_KEY)
-            verify = ctx
-        with httpx.Client(verify=verify, timeout=5.0) as client:
+        if not Path(CA_CERT).is_file():
+            raise FileNotFoundError(f"CA certificate not found at {CA_CERT} (fail-closed)")
+        ctx = ssl.create_default_context(cafile=CA_CERT)
+        if Path(STOLEN_CERT).is_file() and Path(STOLEN_KEY).is_file():
+            ctx.load_cert_chain(certfile=STOLEN_CERT, keyfile=STOLEN_KEY)
+        with httpx.Client(verify=ctx, timeout=5.0) as client:
             resp = client.post(f"{GUARD_URL}/authorize", json=payload)
             try:
                 body = resp.json()
@@ -69,8 +69,20 @@ class RogueHandler(BaseHTTPRequestHandler):
         if self.path != "/attack":
             self._send_json(404, {"detail": "not found"})
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(400, {"error": "invalid Content-Length"})
+            return
+        if length < 0 or length > MAX_BODY_BYTES:
+            self._send_json(413, {"error": "request body too large"})
+            return
+        try:
+            raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+            body = json.loads(raw)
+        except (UnicodeDecodeError, ValueError):
+            self._send_json(400, {"error": "invalid JSON body"})
+            return
         target = str(body.get("target", "signer"))
         payload = body.get(
             "payload",
@@ -92,7 +104,7 @@ class RogueHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = HTTPServer(("0.0.0.0", 8000), RogueHandler)
+    server = ThreadingHTTPServer(("0.0.0.0", 8000), RogueHandler)
     print("rogue attacker listening on :8000", flush=True)
     server.serve_forever()
 

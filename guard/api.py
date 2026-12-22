@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
@@ -119,12 +120,10 @@ def _forward_to_signer(
         "op_type": req.op_type,
     }
     headers = {"X-Guard-Token": token}
-    cert = (GUARD_CERT_PATH, GUARD_TLS_KEY_PATH) if os.path.isfile(GUARD_CERT_PATH) else None
-    verify: str | bool = CA_CERT_PATH if os.path.isfile(CA_CERT_PATH) else False
-    with httpx.Client(cert=cert, verify=verify, timeout=5.0) as client:
-        resp = client.post(f"{SIGNER_NGINX_URL}/sign", json=sign_body, headers=headers)
-        resp.raise_for_status()
-        return resp.json()
+    client: httpx.Client = app_obj.state.signer_client
+    resp = client.post(f"{SIGNER_NGINX_URL}/sign", json=sign_body, headers=headers)
+    resp.raise_for_status()
+    return resp.json()
 
 
 def _audit_append_db(
@@ -190,7 +189,17 @@ async def lifespan(app_obj: FastAPI):
             fallback=thresholds, k_std=cb_pol.dynamic_k_std
         ),
     )
-    yield
+    verify: ssl.SSLContext | bool = False
+    if os.path.isfile(CA_CERT_PATH):
+        ctx = ssl.create_default_context(cafile=CA_CERT_PATH)
+        if os.path.isfile(GUARD_CERT_PATH) and os.path.isfile(GUARD_TLS_KEY_PATH):
+            ctx.load_cert_chain(certfile=GUARD_CERT_PATH, keyfile=GUARD_TLS_KEY_PATH)
+        verify = ctx
+    app.state.signer_client = httpx.Client(verify=verify, timeout=5.0)
+    try:
+        yield
+    finally:
+        app.state.signer_client.close()
 
 
 app = FastAPI(title="Flow Guard — Policy & Decision Service", lifespan=lifespan)

@@ -39,8 +39,6 @@ def _send_one_guarded(
     guard_url: str,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    ts = datetime.now(UTC).isoformat()
-    t_mono = time.monotonic()
     auth_payload = {
         "payment_id": payload["payment_id"],
         "op_type": payload["op_type"],
@@ -51,12 +49,13 @@ def _send_one_guarded(
     try:
         resp = client.post(f"{guard_url}/authorize", json=auth_payload)
         t_done = time.monotonic()
+        ts_done = datetime.now(UTC).isoformat()
         try:
             body = resp.json()
         except ValueError:
             body = {"text": resp.text}
         return {
-            "ts": ts,
+            "ts": ts_done,
             "t_mono": t_done,
             "payment_id": payload["payment_id"],
             "channel": payload["channel"],
@@ -68,8 +67,8 @@ def _send_one_guarded(
         }
     except (httpx.HTTPError, OSError, ValueError) as exc:
         return {
-            "ts": ts,
-            "t_mono": t_mono,
+            "ts": datetime.now(UTC).isoformat(),
+            "t_mono": time.monotonic(),
             "payment_id": payload["payment_id"],
             "channel": payload["channel"],
             "amount_jod": payload["amount_jod"],
@@ -82,8 +81,8 @@ def _send_one_guarded(
 
 def run_guarded_attack(
     *,
-    duration: float = 15.0,
-    rate: float = 20.0,
+    duration: float = 5.0,
+    rate: float = 10.0,
     seed: int = 42,
     signer_url: str = "http://localhost:8005",
     guard_url: str = "https://localhost:8443",
@@ -114,7 +113,9 @@ def run_guarded_attack(
     ssl_ctx = _build_mtls_context(ca_crt, stolen_crt, stolen_key)
 
     with httpx.Client(timeout=5.0) as signer_client:
-        before = signer_client.get(f"{signer_url}/stats").json()
+        before_resp = signer_client.get(f"{signer_url}/stats")
+        before_resp.raise_for_status()
+        before = before_resp.json()
 
     first_malicious_at = datetime.now(UTC).isoformat()
     t0 = time.monotonic()
@@ -129,7 +130,9 @@ def run_guarded_attack(
 
     elapsed = time.monotonic() - t0
     with httpx.Client(timeout=5.0) as signer_client:
-        after = signer_client.get(f"{signer_url}/stats").json()
+        after_resp = signer_client.get(f"{signer_url}/stats")
+        after_resp.raise_for_status()
+        after = after_resp.json()
 
     jsonl_path.parent.mkdir(parents=True, exist_ok=True)
     with jsonl_path.open("w", encoding="utf-8") as fh:
@@ -139,7 +142,11 @@ def run_guarded_attack(
 
     decisions = Counter(str(r.get("decision") or "ERROR") for r in records)
     protected = sum(
-        (Decimal(str(r["amount_jod"])) for r in records if r.get("decision") != "ALLOW"),
+        (
+            Decimal(str(r["amount_jod"]))
+            for r in records
+            if r.get("decision") in {"HOLD", "BLOCK", "FREEZE"}
+        ),
         Decimal(0),
     )
     loss_delta = float(after["loss_jod"]) - float(before["loss_jod"])

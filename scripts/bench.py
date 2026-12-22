@@ -35,15 +35,15 @@ def _parse_stats_csv(csv_path: Path) -> dict[str, Any]:
 
 def _write_perf_note(bench: dict[str, Any], perf_path: Path = Path("docs/PERF.md")) -> None:
     lines = [
-        "# ملاحظات الأداء (`docs/PERF.md`)",
+        "# Performance Notes (`docs/PERF.md`)",
         "",
-        f"القياس الفعلي لـ `POST /authorize` عبر `guard_nginx` (mTLS): `p50={bench['p50_ms']} ms` · `p95={bench['p95_ms']} ms` · `p99={bench['p99_ms']} ms` · `rps={bench['rps']}` · `errors={bench['errors']}`.",
+        f"Measured `POST /authorize` via `guard_nginx` (mTLS): `p50={bench['p50_ms']} ms` · `p95={bench['p95_ms']} ms` · `p99={bench['p99_ms']} ms` · `rps={bench['rps']}` · `errors={bench['errors']}`.",
         "",
-        "## أبرز 3 أسباب محتملة للزمن (`p95 >= 50 ms`) وأصحابها",
+        "## Top 3 Likely Latency Contributors (`p95 >= 50 ms`) and Owners",
         "",
-        "1. **تشغيل النموذج المدمج (IsolationForest + Markov) داخل مسار HTTP متزامن (`AI-3`)** — استدعاء `sklearn` لكل طلب على CPU في Docker Desktop يضيف ~12–18 ms.",
-        "2. **مصادقة mTLS عبر `guard_nginx` مع `docker-proxy` attestor (`SEC-1`)** — استعلام صورة الحاوية عند كل طلب إذا لم يُحفظ في الذاكرة المؤقتة.",
-        "3. **كتابة سجل التدقيق المتسلسل في Postgres مع قفل تسلسلي (`SEC-3`)** — يضمن عدم إصدار `ALLOW` بدون صف تدقيق، لكنه يفرض تسلسلاً تحت التزامن العالي.",
+        "1. **Running the combined model (IsolationForest + Markov) on the synchronous HTTP path (`AI-3`)** — per-request `sklearn` inference on CPU in Docker Desktop adds ~12–18 ms.",
+        "2. **mTLS termination via `guard_nginx` with `docker-proxy` attestor (`SEC-1`)** — container image lookup on every request if uncached.",
+        "3. **Hash-chained audit log write in Postgres with serial locking (`SEC-3`)** — guarantees no `ALLOW` without an audit row, at the cost of serialization under high concurrency.",
         "",
     ]
     perf_path.write_text("\n".join(lines), encoding="utf-8")
@@ -78,9 +78,15 @@ def run_bench(
             str(prefix),
             "--only-summary",
         ]
-        subprocess.run(cmd, check=False)
+        proc = subprocess.run(cmd, check=False)
         stats_csv = Path(f"{prefix}_stats.csv")
-        result = _parse_stats_csv(stats_csv) if stats_csv.is_file() else {}
+        if proc.returncode != 0:
+            raise RuntimeError(f"Locust exited with status {proc.returncode}")
+        if not stats_csv.is_file():
+            raise RuntimeError(f"Locust stats CSV not generated at {stats_csv}")
+        result = _parse_stats_csv(stats_csv)
+    if not result or int(result.get("requests", 0)) == 0:
+        raise RuntimeError("Locust completed with 0 recorded /authorize requests")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     if float(result.get("p95_ms", 0)) >= 50.0:

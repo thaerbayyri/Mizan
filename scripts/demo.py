@@ -25,39 +25,39 @@ def build_demo_steps(dashboard_url: str = "http://localhost:8501") -> list[dict[
     return [
         {
             "id": "1",
-            "title": "الخطوة 1 · تجهيز الوضع الطبيعي وفتح لوحة المراقبة",
+            "title": "Step 1 · Normal State & Open Monitoring Dashboard",
             "script": (
-                "أهلاً بكم. هذا نموذج «حارس تسلسل العمليات» (Mizan / Flow Guard). "
-                "أمامكم الآن لوحة المراقبة العربية الحيّة على http://localhost:8501 "
-                "تعمل بالكامل محلياً بدون إنترنت."
+                "Welcome. This is the Flow Guard (Mizan) prototype. "
+                "Before you is the live monitoring dashboard at http://localhost:8501, "
+                "running completely locally with no internet dependency."
             ),
             "action": f"open:{dashboard_url}",
         },
         {
             "id": "2",
-            "title": "الخطوة 2 · الهجوم في وضع بدون حارس (Legacy)",
+            "title": "Step 2 · Attack in Legacy (Unguarded) Mode",
             "script": (
-                "الآن نشغّل نفس نمط هجوم Binance: طلبات توقيع غير مصرح بها بدون سلسلة موافقات "
-                "تستهدف بوابة التوقيع مباشرة في وضع Legacy."
+                "Now we run the same Binance-style attack pattern: unauthorized signing requests "
+                "without an approval chain targeting the signing gateway directly in Legacy mode."
             ),
             "action": "baseline",
         },
         {
             "id": "3",
-            "title": "الخطوة 3 · نفس الهجوم مع الحارس (Guarded)",
+            "title": "Step 3 · Same Attack with Flow Guard Enabled (Guarded)",
             "script": (
-                "الآن نعيد نفس الهجوم بالضبط ولكن عبر الحارس (mTLS + إثبات صورة الحاوية + "
-                "آلة الحالات + قاطع الدائرة + الذكاء الاصطناعي HOLD-only). لاحظوا المنع الفوري "
-                "لأول طلب بسبب «مصدر غير معتمد» وبقاء الخسارة صفر."
+                "Now we replay the exact same attack through Flow Guard (mTLS + container image "
+                "attestation + state machine + circuit breaker + HOLD-only AI). Notice the immediate "
+                "block on the very first request for 'Untrusted source' with zero loss."
             ),
             "action": "guarded",
         },
         {
             "id": "4",
-            "title": "الخطوة 4 · التحقق من سجل التدقيق وعرض النتائج",
+            "title": "Step 4 · Verify Audit Log & Review Results",
             "script": (
-                "أخيراً نتحقق من سلامة سلسلة سجل التدقيق المشفرة ونعرض جدول السيناريوهات الـ 12 "
-                "والمقاييس الأربعة الموثّقة من التشغيل الفعلي."
+                "Finally, we verify the integrity of the hash-chained audit log and review the "
+                "12-scenario table and four headline metrics from the live run."
             ),
             "action": "report",
         },
@@ -128,14 +128,14 @@ def run_demo(
 ) -> list[dict[str, float | str]]:
     steps = build_demo_steps()
     timings: list[dict[str, float | str]] = []
-    print("=== بدء العرض الحي: حارس تسلسل العمليات (Flow Guard / Mizan) ===")
+    print("=== Starting Live Demo: Flow Guard (Mizan) ===")
     try:
         for step in steps:
             print("\n" + "-" * 72)
             print(step["title"])
-            print(f"نص العرض:\n  «{step['script']}»")
+            print(f'Script:\n  "{step["script"]}"')
             if interactive and not dry_run:
-                input("\nاضغط Enter لتنفيذ هذه الخطوة (أو Ctrl-C للإيقاف)... ")
+                input("\nPress Enter to run this step (or Ctrl-C to stop)... ")
             elapsed = _run_action(
                 step["action"],
                 duration=duration,
@@ -146,7 +146,7 @@ def run_demo(
             print(f"  [DONE] step {step['id']} finished in {elapsed:.2f}s")
             timings.append({"step": step["id"], "elapsed_s": round(elapsed, 2)})
     except KeyboardInterrupt:
-        print("\n[STOPPED] تم إيقاف العرض بأمان عبر Ctrl-C.")
+        print("\n[STOPPED] Demo stopped cleanly via Ctrl-C.")
     return timings
 
 
@@ -167,7 +167,7 @@ def main() -> int:
         dry_run=args.dry_run,
     )
     total = sum(float(t["elapsed_s"]) for t in timings)
-    print(f"\n=== انتهى العرض الحي ({len(timings)} خطوات · الزمن الإجمالي: {total:.2f}s) ===")
+    print(f"\n=== Live Demo Complete ({len(timings)} steps · Total time: {total:.2f}s) ===")
     return 0
 
 
