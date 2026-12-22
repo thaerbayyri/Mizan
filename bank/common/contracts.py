@@ -93,4 +93,4 @@ class AnomalyResult(BaseModel):
     score: float = Field(ge=0.0, le=1.0)
     is_anomalous: bool
     top_factors: list[str] = Field(default_factory=list, max_length=3)
-    model: Literal["markov", "iforest", "combined"]
+    model: Literal["markov", "iforest", "combined", "stub", "error"]

@@ -116,7 +116,7 @@ class AnomalyResult:
     score: float            # 0..1, higher is stranger
     is_anomalous: bool      # score >= threshold
     top_factors: list[str]  # Arabic reasons, at most 3
-    model: str              # "markov" | "iforest" | "combined"
+    model: str              # "markov" | "iforest" | "combined" | "stub" | "error"
 
 def score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult: ...
 ```

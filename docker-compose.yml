@@ -42,6 +42,7 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./infra/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro   # SEC-3 (P0-E)
+      - ./infra/sql/roles.sql:/docker-entrypoint-initdb.d/02-roles.sql:ro # SEC-3 (P0-E)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -51,24 +52,70 @@ services:
   # --- mock bank (SEC-4, P1-A; payroll SEC-2) ---
   payments_svc:
     <<: *bank-svc
-    environment: { SERVICE_NAME: payments_svc }
+    command: ["uvicorn", "bank.payments_svc:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: { SERVICE_NAME: payments_svc, REDIS_URL: "redis://redis:6379/0" }
     ports: ["8001:8000"]
+    volumes:
+      - ./infra/secrets/keys/payments_svc.pem:/run/secrets/payments_svc.pem:ro
+      - ./infra/secrets/certs/payments_svc.crt:/run/secrets/payments_svc.crt:ro
+      - ./infra/secrets/certs/payments_svc.key:/run/secrets/payments_svc.key:ro
+      - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
     networks: [bank_net, guard_internal]   # calls guard_nginx /authorize
   approvals_svc:
     <<: *bank-svc
-    environment: { SERVICE_NAME: approvals_svc }
+    command: ["uvicorn", "bank.approvals_svc:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: { SERVICE_NAME: approvals_svc, REDIS_URL: "redis://redis:6379/0" }
+    ports: ["8002:8000"]
+    volumes:
+      - ./infra/secrets/keys/approvals_svc.pem:/run/secrets/approvals_svc.pem:ro
+      - ./infra/secrets/certs/approvals_svc.crt:/run/secrets/approvals_svc.crt:ro
+      - ./infra/secrets/certs/approvals_svc.key:/run/secrets/approvals_svc.key:ro
+      - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
   limits_svc:
     <<: *bank-svc
-    environment: { SERVICE_NAME: limits_svc }
+    command: ["uvicorn", "bank.limits_svc:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: { SERVICE_NAME: limits_svc, REDIS_URL: "redis://redis:6379/0" }
+    ports: ["8003:8000"]
+    volumes:
+      - ./infra/secrets/keys/limits_svc.pem:/run/secrets/limits_svc.pem:ro
+      - ./infra/secrets/certs/limits_svc.crt:/run/secrets/limits_svc.crt:ro
+      - ./infra/secrets/certs/limits_svc.key:/run/secrets/limits_svc.key:ro
+      - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
   payroll_svc:
     <<: *bank-svc
-    environment: { SERVICE_NAME: payroll_svc }
+    command: ["uvicorn", "bank.payroll_svc:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: { SERVICE_NAME: payroll_svc, REDIS_URL: "redis://redis:6379/0" }
+    ports: ["8004:8000"]
+    volumes:
+      - ./infra/secrets/keys/payroll_svc.pem:/run/secrets/payroll_svc.pem:ro
+      - ./infra/secrets/certs/payroll_svc.crt:/run/secrets/payroll_svc.crt:ro
+      - ./infra/secrets/certs/payroll_svc.key:/run/secrets/payroll_svc.key:ro
+      - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
     networks: [bank_net, guard_internal]
+  recorder:
+    <<: *bank-svc
+    command: ["python", "-m", "bank.recorder"]
+    environment: { SERVICE_NAME: recorder, REDIS_URL: "redis://redis:6379/0" }
+    healthcheck:
+      test: ["CMD", "python", "-c", "print('ok')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   # --- signer gateway + its mTLS front (SEC-1, P1-C / P2-C / P2-D) ---
   signer_gateway:
     <<: *bank-svc
-    environment: { SERVICE_NAME: signer_gateway, SIGNER_MODE: "${SIGNER_MODE:-legacy}" }
+    command: ["uvicorn", "bank.signer_gateway:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      SERVICE_NAME: signer_gateway
+      SIGNER_MODE: "${SIGNER_MODE:-legacy}"
+      REDIS_URL: "redis://redis:6379/0"
+    ports: ["8005:8000"]
+    volumes:
+      - ./infra/secrets/keys/signer_gateway.pem:/run/secrets/signer_gateway.pem:ro
+      - ./infra/secrets/certs/signer_gateway.crt:/run/secrets/signer_gateway.crt:ro
+      - ./infra/secrets/certs/signer_gateway.key:/run/secrets/signer_gateway.key:ro
+      - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
   signer_nginx:
     image: nginx:1.27-alpine
     networks: [bank_net, guard_internal]
