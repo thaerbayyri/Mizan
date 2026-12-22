@@ -54,7 +54,7 @@ guarded:
 	python scripts/run_guarded.py --duration 5 --rate 10 --seed 42
 
 demo:
-	@echo "Use SIGNER_MODE=guarded docker compose up -d and open http://localhost:8501"
+	python scripts/demo.py
 
 bench:
 	python scripts/bench.py
