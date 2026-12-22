@@ -1,4 +1,4 @@
-"""Read-only and operator helpers for the Flow Guard Arabic RTL dashboard. Owner: AI-1 (P4-D)."""
+"""Read-only and operator helpers for the Flow Guard English LTR dashboard. Owner: AI-1 (P4-D)."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ def format_jod(value: str | float | Decimal) -> str:
     try:
         dec = Decimal(str(value))
     except (ValueError, ArithmeticError):
-        return "0.000 د.أ"
-    return f"{dec:,.3f} د.أ"
+        return "0.000 JOD"
+    return f"{dec:,.3f} JOD"
 
 
 def _guard_base_url() -> str:
@@ -162,3 +162,96 @@ def fetch_recent_ledger(limit: int = 50) -> list[dict[str, Any]]:
             return list(cur.fetchall())
     except (OSError, ImportError, ValueError, RuntimeError):
         return []
+
+
+def _rogue_base_url() -> str:
+    return os.getenv("ROGUE_URL", "http://rogue:8000").rstrip("/")
+
+
+def fetch_rogue_health() -> dict[str, Any]:
+    """Check whether the untrusted ``rogue`` attacker container is reachable."""
+    try:
+        with httpx.Client(timeout=2.0) as client:
+            resp = client.get(f"{_rogue_base_url()}/health")
+            if resp.status_code == 200:
+                data = resp.json()
+                return {"online": True, "detail": data.get("service", "rogue")}
+    except (httpx.HTTPError, ValueError):
+        return {"online": False, "detail": "unreachable"}
+    return {"online": False, "detail": "unhealthy"}
+
+
+def launch_rogue_attack(
+    *,
+    target: str = "guard",
+    count: int = 1,
+    channel: str = "swift",
+    amount_jod: str = "75000.000",
+    seed: int = 42,
+    op_type: str = "outgoing_transfer",
+) -> list[dict[str, Any]]:
+    """Dispatch unauthorized signing attempts via the ``rogue`` container."""
+    import random
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    rng = random.Random(seed)
+    results: list[dict[str, Any]] = []
+    attack_url = f"{_rogue_base_url()}/attack"
+
+    with httpx.Client(timeout=6.0) as client:
+        for _ in range(max(1, count)):
+            pid = str(uuid4())
+            acct = f"acc-{rng.randint(1, 50):04d}"
+            ben = f"ben-attacker-{rng.randint(1, 20):02d}"
+            payload: dict[str, Any] = {
+                "payment_id": pid,
+                "op_type": op_type,
+                "channel": channel,
+                "amount_jod": amount_jod,
+                "service_id": "payments_svc",
+                "account_id": acct,
+                "beneficiary_id": ben,
+            }
+            ts = datetime.now(UTC).strftime("%H:%M:%S.%f")[:-3]
+            try:
+                resp = client.post(attack_url, json={"target": target, "payload": payload})
+                if resp.status_code == 200:
+                    data = resp.json()
+                    up_status = int(data.get("upstream_status", 0))
+                    body = data.get("response") or {}
+                    if isinstance(body, dict) and body.get("decision"):
+                        decision = str(body["decision"])
+                        reasons = [
+                            str(r)
+                            for r in (body.get("reasons_en") or body.get("reason_codes") or [])
+                        ]
+                    elif up_status == 200:
+                        decision = "SIGNED"
+                        reasons = ["Accepted without approval chain"]
+                    else:
+                        decision = "REJECTED"
+                        detail = body.get("detail") if isinstance(body, dict) else str(body)
+                        reasons = [str(detail or f"HTTP {up_status}")]
+                else:
+                    up_status = resp.status_code
+                    decision = "ERROR"
+                    reasons = [resp.text[:120]]
+            except (httpx.HTTPError, OSError, ValueError) as exc:
+                up_status = 0
+                decision = "ERROR"
+                reasons = [str(exc)[:120]]
+
+            results.append(
+                {
+                    "ts": ts,
+                    "payment_id": pid,
+                    "target": target,
+                    "channel": channel,
+                    "amount_jod": amount_jod,
+                    "http_status": up_status,
+                    "decision": decision,
+                    "reason": "; ".join(reasons) if reasons else "—",
+                }
+            )
+    return results

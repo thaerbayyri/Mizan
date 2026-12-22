@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -24,11 +25,19 @@ GUARD_URL = os.getenv("GUARD_URL", "https://guard_nginx:8443")
 def send_attack_request(target: str, payload: dict[str, Any]) -> tuple[int, Any]:
     """Send a single unauthorized signing request using stolen credentials."""
     if target == "guard":
-        cert = (STOLEN_CERT, STOLEN_KEY) if Path(STOLEN_CERT).is_file() else None
-        verify: str | bool = CA_CERT if Path(CA_CERT).is_file() else False
-        with httpx.Client(cert=cert, verify=verify, timeout=5.0) as client:
+        verify: ssl.SSLContext | bool = False
+        if Path(CA_CERT).is_file():
+            ctx = ssl.create_default_context(cafile=CA_CERT)
+            if Path(STOLEN_CERT).is_file() and Path(STOLEN_KEY).is_file():
+                ctx.load_cert_chain(certfile=STOLEN_CERT, keyfile=STOLEN_KEY)
+            verify = ctx
+        with httpx.Client(verify=verify, timeout=5.0) as client:
             resp = client.post(f"{GUARD_URL}/authorize", json=payload)
-            return resp.status_code, resp.json()
+            try:
+                body = resp.json()
+            except ValueError:
+                body = {"text": resp.text}
+            return resp.status_code, body
     with httpx.Client(timeout=5.0) as client:
         resp = client.post(f"{SIGNER_URL}/sign", json=payload)
         try:

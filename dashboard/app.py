@@ -1,4 +1,4 @@
-"""Flow Guard Arabic RTL SOC Dashboard (Live Redesign). Owner: AI-1."""
+"""Flow Guard English LTR SOC Dashboard (Live Redesign). Owner: AI-1."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from dashboard.components.styles import (
 )
 
 st.set_page_config(
-    page_title="حارس تسلسل العمليات — Flow Guard",
+    page_title="Flow Guard — Bank Managers Center",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -38,19 +38,19 @@ st.markdown(DASHBOARD_CSS, unsafe_allow_html=True)
 
 mode = os.getenv("SIGNER_MODE", "legacy").lower()
 if mode == "guarded":
-    mode_html = status_badge("محمي بالحارس (Guarded)", "guarded")
+    mode_html = status_badge("Guarded", "guarded")
 else:
-    mode_html = status_badge("بدون حارس (Legacy)", "legacy")
+    mode_html = status_badge("Legacy (Unguarded)", "legacy")
 
 if os.getenv("DEMO_CONTROLS", "0") == "1":
     with st.sidebar:
-        st.header("تحكم العرض التجريبي")
-        if st.button("تشغيل الحركة الطبيعية", use_container_width=True):
+        st.header("Demo Controls")
+        if st.button("Run Normal Traffic", use_container_width=True):
             subprocess.Popen(["make", "sim"])
-            st.success("تم إرسال أمر الحركة الطبيعية.")
-        if st.button("تشغيل الهجوم", use_container_width=True):
+            st.success("Normal traffic command dispatched.")
+        if st.button("Run Attack", use_container_width=True):
             subprocess.Popen(["make", "guarded"])
-            st.warning("تم إرسال أمر الهجوم.")
+            st.warning("Attack command dispatched.")
 
 stats = fetch_signer_stats()
 decisions = fetch_decisions(limit=100)
@@ -78,10 +78,10 @@ st.markdown(
     <div class="fg-card fg-header">
       <div>
         <div class="fg-header-title">
-          <h1>حارس تسلسل العمليات — Mizan</h1>
+          <h1>Flow Guard — Bank Managers Center</h1>
           {mode_html}
         </div>
-        <div class="fg-subtitle">مركز مراقبة بوابة التوقيع المصرفية · بيانات حية من التشغيل المحلي</div>
+        <div class="fg-subtitle">Bank Signing Gateway Defense Console · Attacker Console: <a href="http://localhost:8502" target="_blank">http://localhost:8502</a></div>
       </div>
     </div>
     """,
@@ -91,39 +91,39 @@ st.markdown(
 # KPI strip
 kpis = [
     {
-        "label": "المبلغ المسروق",
+        "label": "Stolen Amount (Loss)",
         "icon": "⚠",
         "value": format_jod(stats.get("loss_jod", "0.000")),
-        "note": "محمي أمام الهجوم" if loss_float == 0 else "وضع Legacy بدون حارس",
+        "note": "Protected against attack" if loss_float == 0 else "Legacy unguarded mode",
         "color": "var(--fg-allow)" if loss_float == 0 else "var(--fg-block)",
     },
     {
-        "label": "المبلغ المحمي",
+        "label": "Protected Amount",
         "icon": "🛡",
         "value": format_jod(protected_total),
-        "note": f"{int(stats.get('settled_count', 0)):,} عملية مسوّاة",
+        "note": f"{int(stats.get('settled_count', 0)):,} settled payments",
     },
     {
-        "label": "زمن الاكتشاف",
+        "label": "Detection Time",
         "icon": "⏱",
-        "value": "0.203 ثانية" if mode == "guarded" else "غير محمي",
-        "note": "مقابل ~2.5 ساعة في Binance",
+        "value": "0.203 s" if mode == "guarded" else "Unprotected",
+        "note": "vs. ~2.5 h in Binance incident",
         "color": "var(--fg-allow)" if mode == "guarded" else "var(--fg-block)",
     },
     {
-        "label": "سجل التدقيق",
+        "label": "Audit Log",
         "icon": "⛓",
-        "value": f"{audit_info['count']:,} صفاً",
+        "value": f"{audit_info['count']:,} rows",
         "note": head_short,
     },
 ]
 st.markdown(kpi_strip_html(kpis), unsafe_allow_html=True)
 
-if st.button("↻ تحديث البيانات الحية"):
+if st.button("↻ Refresh Live Data"):
     st.rerun()
 
 tab_overview, tab_controls, tab_audit = st.tabs(
-    ["نظرة عامة والمخططات", "قاطع الدائرة والمراجعة", "سجل التدقيق والقرارات"]
+    ["Overview & Charts", "Circuit Breaker & Review", "Audit Log & Decisions"]
 )
 
 with tab_overview:
@@ -138,7 +138,7 @@ with tab_overview:
 with tab_controls:
     left, right = st.columns(2)
     with left:
-        st.subheader("قاطع الدائرة (Circuit Breaker)")
+        st.subheader("Circuit Breaker")
         breaker = fetch_breaker_state()
         global_frozen = bool(breaker.get("global_frozen", False))
         frozen_channels = breaker.get("frozen_channels") or {}
@@ -166,21 +166,21 @@ with tab_controls:
                 unsafe_allow_html=True,
             )
 
-        with st.expander("إعادة ضبط قاطع الدائرة (مشغّلَين اثنين)"):
-            op1 = st.text_input("معرّف المشغّل الأول", value="op-1")
-            op2 = st.text_input("معرّف المشغّل الثاني", value="op-2")
-            target_ch = st.selectbox("النطاق", ["الكل (global)", "cliq", "rtgs", "swift"])
-            if st.button("إرسال إعادة الضبط المزدوج", use_container_width=True):
-                ch_arg = None if target_ch.startswith("الكل") else target_ch
+        with st.expander("Reset Circuit Breaker (Two Operators Required)"):
+            op1 = st.text_input("Operator 1 ID", value="op-1")
+            op2 = st.text_input("Operator 2 ID", value="op-2")
+            target_ch = st.selectbox("Scope", ["All (global)", "cliq", "rtgs", "swift"])
+            if st.button("Submit Dual Reset", use_container_width=True):
+                ch_arg = None if target_ch.startswith("All") else target_ch
                 ok1, msg1 = reset_breaker(op1, ch_arg)
                 ok2, msg2 = reset_breaker(op2, ch_arg)
                 if ok1 and ok2:
-                    st.success("تمت إعادة ضبط قاطع الدائرة بنجاح.")
+                    st.success("Circuit breaker reset successfully.")
                 else:
-                    st.error(f"فشل إعادة الضبط: {msg1} | {msg2}")
+                    st.error(f"Reset failed: {msg1} | {msg2}")
 
     with right:
-        st.subheader("قائمة المراجعة البشرية (Pending HOLD)")
+        st.subheader("Human Review Queue (Pending HOLD)")
         queue = fetch_review_queue()
         if queue:
             for item in queue[:10]:
@@ -189,36 +189,36 @@ with tab_controls:
                 reasons = ", ".join(item.get("reason_codes") or [])
                 rc1.write(f"`{item.get('payment_id')}` — {reasons}")
                 reviewer = st.session_state.get("reviewer_id", "rev-1")
-                if rc2.button("موافقة", key=f"app-{rid}"):
+                if rc2.button("Approve", key=f"app-{rid}"):
                     ok, msg = submit_review_action(rid, "approve", reviewer)
-                    st.success("تمت الموافقة") if ok else st.error(msg)
-                if rc3.button("رفض", key=f"rej-{rid}"):
+                    st.success("Approved") if ok else st.error(msg)
+                if rc3.button("Reject", key=f"rej-{rid}"):
                     ok, msg = submit_review_action(rid, "reject", reviewer)
-                    st.warning("تم الرفض") if ok else st.error(msg)
+                    st.warning("Rejected") if ok else st.error(msg)
         else:
             st.markdown(
-                '<div class="fg-empty"><strong>✓ لا توجد عمليات بانتظار المراجعة</strong>'
-                "<br/>أي عملية حساسة أو تسلسل غير مألوف سيظهر هنا مع أسباب التعليق العربية.</div>",
+                '<div class="fg-empty"><strong>✓ No items pending human review</strong>'
+                "<br/>Any sensitive operation or unusual sequence will appear here with reason details.</div>",
                 unsafe_allow_html=True,
             )
 
 with tab_audit:
     a1, a2 = st.columns([5, 2])
     a1.code(f"head_hash: {audit_info['head_hash']}")
-    if a2.button("⛓ التحقق من سلامة السجل", use_container_width=True):
+    if a2.button("⛓ Verify Audit Chain", use_container_width=True):
         ok, msg = verify_audit_chain()
         st.success(f"✓ {msg}") if ok else st.error(f"⚠ {msg}")
 
-    q = st.text_input("تصفية القرارات بالنوع أو القناة أو الخدمة", value="")
+    q = st.text_input("Filter decisions by type, channel, or service", value="")
     if decisions:
         rows = [
             {
-                "الوقت": d.get("ts", ""),
-                "الخدمة": (d.get("request") or {}).get("service_id", ""),
-                "القناة": (d.get("request") or {}).get("channel", ""),
-                "المبلغ": format_jod((d.get("request") or {}).get("amount_jod", "0")),
-                "القرار": d.get("decision", ""),
-                "السبب": "؛ ".join(d.get("reasons_ar") or d.get("reason_codes") or []),
+                "Timestamp": d.get("ts", ""),
+                "Service": (d.get("request") or {}).get("service_id", ""),
+                "Channel": (d.get("request") or {}).get("channel", ""),
+                "Amount": format_jod((d.get("request") or {}).get("amount_jod", "0")),
+                "Decision": d.get("decision", ""),
+                "Reason": "; ".join(d.get("reasons_en") or d.get("reason_codes") or []),
             }
             for d in decisions[:50]
         ]
@@ -231,18 +231,18 @@ with tab_audit:
         if ledger:
             rows = [
                 {
-                    "الوقت": str(r.get("signed_at", "")),
-                    "الدفعة": str(r.get("payment_id", "")),
-                    "القناة": r.get("channel", ""),
-                    "المبلغ": format_jod(r.get("amount_jod", "0")),
-                    "المستفيد": r.get("credit_beneficiary", ""),
-                    "الوضع": r.get("mode", ""),
+                    "Timestamp": str(r.get("signed_at", "")),
+                    "Payment ID": str(r.get("payment_id", "")),
+                    "Channel": r.get("channel", ""),
+                    "Amount": format_jod(r.get("amount_jod", "0")),
+                    "Beneficiary": r.get("credit_beneficiary", ""),
+                    "Mode": r.get("mode", ""),
                 }
                 for r in ledger
             ]
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         else:
             st.markdown(
-                '<div class="fg-empty">لا توجد عمليات مسجلة بعد.</div>',
+                '<div class="fg-empty">No transactions recorded yet.</div>',
                 unsafe_allow_html=True,
             )

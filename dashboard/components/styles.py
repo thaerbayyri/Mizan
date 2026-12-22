@@ -1,4 +1,4 @@
-"""Design tokens, SVG charts, and accessible Arabic RTL components for Flow Guard dashboard."""
+"""Design tokens, SVG charts, and accessible English LTR components for Flow Guard dashboard."""
 
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ DASHBOARD_CSS = """
   }
 
   html, body, [class*="css"], .stApp {
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
     font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   }
 
@@ -263,10 +263,10 @@ def loss_comparison_svg(legacy_loss: float, guarded_loss: float) -> str:
     return f"""
     <div class="fg-card">
       <div class="fg-card-head">
-        <span class="fg-card-title">الخسارة التراكمية مقارنةً بوضع بدون حارس</span>
+        <span class="fg-card-title">Cumulative Loss vs. Legacy (Unguarded) Mode</span>
         <span class="fg-card-meta">JOD · live</span>
       </div>
-      <svg viewBox="0 0 560 190" direction="ltr" style="width:100%;height:auto;direction:ltr" role="img" aria-label="مخطط مقارنة الخسارة التراكمية">
+      <svg viewBox="0 0 560 190" direction="ltr" style="width:100%;height:auto;direction:ltr" role="img" aria-label="Cumulative loss comparison chart">
         <line x1="56" y1="24" x2="540" y2="24" stroke="var(--fg-border)" stroke-dasharray="3 3" />
         <line x1="56" y1="94" x2="540" y2="94" stroke="var(--fg-border)" stroke-dasharray="3 3" />
         <line x1="56" y1="164" x2="540" y2="164" stroke="var(--fg-border)" />
@@ -281,8 +281,8 @@ def loss_comparison_svg(legacy_loss: float, guarded_loss: float) -> str:
         <circle cx="540" cy="{y_guarded}" r="4" fill="var(--fg-allow)" />
       </svg>
       <div style="display:flex;gap:1.25rem;flex-wrap:wrap;font-size:0.78rem;padding-top:0.4rem">
-        <span style="color:var(--fg-block);font-weight:600">-- بدون حارس ({legacy_loss:,.0f} د.أ)</span>
-        <span style="color:var(--fg-allow);font-weight:600">— مع الحارس ({guarded_loss:,.3f} د.أ)</span>
+        <span style="color:var(--fg-block);font-weight:600">-- Legacy / Unguarded ({legacy_loss:,.0f} JOD)</span>
+        <span style="color:var(--fg-allow);font-weight:600">— Guarded ({guarded_loss:,.3f} JOD)</span>
       </div>
     </div>
     """
@@ -293,10 +293,10 @@ def decision_bars_html(decisions: list[dict[str, Any]]) -> str:
     counts = Counter(str(d.get("decision", "UNKNOWN")) for d in decisions)
     total = max(sum(counts.values()), 1)
     specs = [
-        ("BLOCK", "✕ منع (BLOCK)", "var(--fg-block)"),
-        ("ALLOW", "✓ سماح (ALLOW)", "var(--fg-allow)"),
-        ("HOLD", "⏸ تعليق (HOLD)", "var(--fg-hold)"),
-        ("FREEZE", "❄ تجميد (FREEZE)", "var(--fg-freeze)"),
+        ("BLOCK", "✕ BLOCK", "var(--fg-block)"),
+        ("ALLOW", "✓ ALLOW", "var(--fg-allow)"),
+        ("HOLD", "⏸ HOLD", "var(--fg-hold)"),
+        ("FREEZE", "❄ FREEZE", "var(--fg-freeze)"),
     ]
     rows: list[str] = []
     for key, label, color in specs:
@@ -316,12 +316,162 @@ def decision_bars_html(decisions: list[dict[str, Any]]) -> str:
     return (
         f'<div class="fg-card">'
         f'  <div class="fg-card-head">'
-        f'    <span class="fg-card-title">توزيع القرارات حسب النوع</span>'
-        f'    <span class="fg-card-meta">{len(decisions):,} قرار</span>'
+        f'    <span class="fg-card-title">Decision Breakdown by Type</span>'
+        f'    <span class="fg-card-meta">{len(decisions):,} decisions</span>'
         f"  </div>"
         f"  {''.join(rows)}"
         f'  <div class="fg-note-foot">'
-        f"    نموذج الذكاء الاصطناعي يُضيف <code>HOLD</code> فقط ولا يُصدر <code>BLOCK</code> بمفرده أبداً."
+        f"    The AI model can only add <code>HOLD</code> and never issues <code>BLOCK</code> on its own."
         f"  </div>"
         f"</div>"
     )
+
+
+ATTACKER_CSS = """
+<style>
+  :root {
+    --atk-bg: #111318;
+    --atk-surface: #181b22;
+    --atk-border: #2a2f3a;
+    --atk-text: #f1f5f9;
+    --atk-muted: #94a3b8;
+    --atk-red: #f87171;
+    --atk-red-bg: rgba(239, 68, 68, 0.14);
+    --atk-amber: #fbbf24;
+    --atk-amber-bg: rgba(245, 158, 11, 0.14);
+    --atk-green: #4ade80;
+    --atk-green-bg: rgba(34, 197, 94, 0.14);
+  }
+
+  html, body, [class*="css"], .stApp {
+    direction: ltr;
+    text-align: left;
+    background-color: var(--atk-bg);
+    color: var(--atk-text);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+
+  .block-container {
+    padding-top: 1.25rem;
+    padding-bottom: 2rem;
+    max-width: 1320px;
+  }
+
+  .atk-card {
+    background: var(--atk-surface);
+    border: 1px solid var(--atk-border);
+    border-radius: 0.75rem;
+    padding: 1rem 1.15rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .atk-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-left: 4px solid #dc2626;
+  }
+
+  .atk-header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--atk-text);
+  }
+
+  .atk-subtitle {
+    font-size: 0.78rem;
+    color: var(--atk-muted);
+    margin-top: 0.25rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .atk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .atk-badge-online {
+    background: var(--atk-red-bg);
+    color: var(--atk-red);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+  }
+
+  .atk-badge-offline {
+    background: var(--atk-amber-bg);
+    color: var(--atk-amber);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+
+  .atk-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 900px) {
+    .atk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .atk-feed-row {
+    display: grid;
+    grid-template-columns: 95px 80px 75px 115px 95px 1fr;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--atk-border);
+    font-size: 0.78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .atk-feed-row:last-child { border-bottom: none; }
+  .atk-pill-signed { color: var(--atk-amber); font-weight: 700; }
+  .atk-pill-blocked { color: var(--atk-green); font-weight: 700; }
+  .atk-pill-error { color: var(--atk-red); font-weight: 700; }
+</style>
+"""
+
+
+def attack_feed_html(events: list[dict[str, Any]]) -> str:
+    """Render compact monospace rows showing adversary attack outcomes."""
+    if not events:
+        return (
+            '<div class="atk-card" style="text-align:center;color:var(--atk-muted);padding:2rem">'
+            "No attack attempts launched yet. Select a target and click Launch Unauthorized Attack."
+            "</div>"
+        )
+    header = (
+        '<div class="atk-feed-row" style="color:var(--atk-muted);font-weight:700">'
+        "<span>TIME</span><span>TARGET</span><span>CHANNEL</span>"
+        "<span>AMOUNT</span><span>RESULT</span><span>REASON / DETAIL</span>"
+        "</div>"
+    )
+    rows: list[str] = []
+    for ev in events[:40]:
+        dec = str(ev.get("decision", "ERROR"))
+        if dec == "SIGNED":
+            cls, icon = "atk-pill-signed", "▲"
+        elif dec in {"BLOCK", "HOLD", "FREEZE", "REJECTED"}:
+            cls, icon = "atk-pill-blocked", "🛡"
+        else:
+            cls, icon = "atk-pill-error", "✕"
+        rows.append(
+            f'<div class="atk-feed-row">'
+            f'<span style="color:var(--atk-muted)">{ev.get("ts", "")}</span>'
+            f"<span>{ev.get('target', '')}</span>"
+            f"<span>{ev.get('channel', '')}</span>"
+            f"<span>{ev.get('amount_jod', '0')} JOD</span>"
+            f'<span class="{cls}">{icon} {dec}</span>'
+            f'<span style="color:var(--atk-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{ev.get("reason", "—")}</span>'
+            f"</div>"
+        )
+    return f'<div class="atk-card" style="padding:0.25rem 0.5rem">{header}{"".join(rows)}</div>'

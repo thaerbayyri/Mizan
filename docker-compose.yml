@@ -172,7 +172,7 @@ services:
     depends_on: { guard: { condition: service_healthy } }
     healthcheck: *nginx-health
 
-  # --- dashboard (AI-1, P2-J) ---
+  # --- dashboard: Bank Managers Center (AI-1, P2-J / P4-D) ---
   dashboard:
     build: { context: ., dockerfile: dashboard/Dockerfile }
     image: flowguard/dashboard:dev
@@ -186,6 +186,27 @@ services:
     ports: ["8501:8501"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  # --- attacker dashboard: Adversary Console (SEC-4 / AI-1) ---
+  attacker_dashboard:
+    build: { context: ., dockerfile: dashboard/Dockerfile }
+    image: flowguard/dashboard:dev
+    command: ["streamlit", "run", "dashboard/attacker_app.py", "--server.port=8502", "--server.address=0.0.0.0", "--server.headless=true"]
+    env_file: [.env]
+    environment:
+      SERVICE_NAME: attacker_dashboard
+      ROGUE_URL: "http://rogue:8000"
+      SIGNER_STATS_URL: "http://signer_gateway:8000/stats"
+    networks: [bank_net, guard_internal]
+    ports: ["8502:8502"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8502/_stcore/health', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 12

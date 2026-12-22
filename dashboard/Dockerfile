@@ -11,5 +11,5 @@ COPY bank/common/canonical.py /app/bank/common/canonical.py
 RUN touch /app/scripts/__init__.py /app/guard/__init__.py /app/bank/__init__.py /app/bank/common/__init__.py
 ENV PYTHONPATH=/app
 
-EXPOSE 8501
+EXPOSE 8501 8502
 CMD ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
