@@ -119,5 +119,5 @@ def reset_breaker(body: BreakerResetBody, request: Request) -> dict[str, Any]:
     breaker = getattr(request.app.state, "breaker", None)
     if breaker is None:
         raise HTTPException(status_code=503, detail="Circuit breaker unavailable")
-    ok = breaker.reset(body.scope, body.operator_id)
-    return {"scope": body.scope, "reset_complete": ok, "state": breaker.state()}
+    status = breaker.reset(body.operator_id)
+    return {"scope": body.scope, "status": status, "state": breaker.state()}

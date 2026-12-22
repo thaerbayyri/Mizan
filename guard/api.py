@@ -27,7 +27,7 @@ from bank.common.service_base import build_and_emit
 from bank.common.signing import load_private_key, load_registry
 from guard import anomaly, audit_log, reasons, sensitive_ops
 from guard.attestor import DockerAttestor
-from guard.circuit_breaker import CircuitBreaker, StaticThresholdsProvider, Thresholds
+from guard.circuit_breaker import CircuitBreaker, DynamicThresholdsProvider, Thresholds
 from guard.decision import DecisionContext, DecisionDeps, authorize
 from guard.policies import load_policy
 from guard.provenance import load_image_lock
@@ -185,7 +185,10 @@ async def lifespan(app_obj: FastAPI):
         channels_simultaneous_alert=cb_pol.channels_simultaneous_alert,
     )
     app_obj.state.breaker = CircuitBreaker(
-        app_obj.state.redis, thresholds_provider=StaticThresholdsProvider(thresholds)
+        app_obj.state.redis,
+        thresholds_provider=DynamicThresholdsProvider(
+            fallback=thresholds, k_std=cb_pol.dynamic_k_std
+        ),
     )
     yield
 

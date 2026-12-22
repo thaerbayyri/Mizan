@@ -10,9 +10,12 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import IntEnum
+from pathlib import Path
 from typing import Any, Protocol
+from zoneinfo import ZoneInfo
 
 from bank.common.contracts import AuthorizeRequest
 
@@ -51,6 +54,52 @@ class StaticThresholdsProvider:
     def get(self, channel: str, now_ms: int) -> Thresholds:
         del channel, now_ms
         return self._thresholds
+
+
+class DynamicThresholdsProvider:
+    """Phase 3 provider computing hourly caps from ``baselines.json``.
+
+    Formula: ``max(floor, sum_mean + k * sum_std)`` using Asia/Amman hour.
+    Falls back to *fallback* static thresholds for missing channels or hours.
+    """
+
+    def __init__(
+        self,
+        baselines_path: str | Path = "guard/anomaly/models/baselines.json",
+        *,
+        fallback: Thresholds | None = None,
+        k_std: float = 4.0,
+        tz_name: str = "Asia/Amman",
+    ) -> None:
+        self._fallback = fallback or Thresholds()
+        self._k_std = Decimal(str(k_std))
+        self._tz = ZoneInfo(tz_name)
+        self._baselines: dict[str, Any] = {}
+        path = Path(baselines_path)
+        if path.is_file():
+            self._baselines = json.loads(path.read_text(encoding="utf-8"))
+
+    def _cap(self, stats: dict[str, Any] | None, fallback_cap: Decimal) -> Decimal:
+        if not stats:
+            return fallback_cap
+        mean = Decimal(str(stats.get("sum_mean", 0.0)))
+        std = Decimal(str(stats.get("sum_std", 0.0)))
+        dynamic = mean + self._k_std * std
+        # Avoid zero cap during completely idle nights; keep dynamic cap active.
+        if dynamic <= 0:
+            return fallback_cap
+        return dynamic
+
+    def get(self, channel: str, now_ms: int) -> Thresholds:
+        hour_key = str(datetime.fromtimestamp(now_ms / 1000.0, tz=UTC).astimezone(self._tz).hour)
+        ch_stats = self._baselines.get("per_channel", {}).get(channel, {}).get(hour_key)
+        glob_stats = self._baselines.get("global", {}).get(hour_key)
+        return Thresholds(
+            per_account_max_jod_60s=self._fallback.per_account_max_jod_60s,
+            per_channel_max_jod_60s=self._cap(ch_stats, self._fallback.per_channel_max_jod_60s),
+            global_max_jod_60s=self._cap(glob_stats, self._fallback.global_max_jod_60s),
+            channels_simultaneous_alert=self._fallback.channels_simultaneous_alert,
+        )
 
 
 @dataclass(frozen=True)

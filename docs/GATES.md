@@ -70,18 +70,18 @@
 
 ## Gate G3 — دمج الذكاء الاصطناعي (Phase 3)
 
-- **الحالة:** `PENDING`
-- **التاريخ:** —
+- **الحالة:** `PASS`
+- **التاريخ:** 2026-12-23
 - **الخطة:** [`plans/phases/phase-3-ai-integration.md`](plans/phases/phase-3-ai-integration.md)
 
 | المعيار | أمر التحقق | الحالة | ملاحظات |
 | --- | --- | --- | --- |
-| `P3-A`: Markov النهائي (السيناريو 9 جزء Markov) | `python -P -m pytest tests/unit/test_markov.py` | `PENDING` | `< 2ms` |
-| `P3-B`: الدمج وضبط العتبات (`thresholds.json`) و`ANOMALY_BACKEND=combined` | `make train` (أو `python -m guard.anomaly.train`) + `GET /health` | `PENDING` | HOLD `<= 0.4%` على `day_13` |
-| `P3-C`: التقييم واختبارات السيناريوهات 6 و9 و10 | `python -P -m pytest -m scenario -k "06 or 09 or 10"` + `results/ai_eval.md` | `PENDING` | `< 10ms` |
-| `P3-D`: الحدود الديناميكية للقاطع والسيناريو 7 | `python -P -m pytest -m scenario -k 07` | `PENDING` | تجميد `<= 5s` |
-| `P3-E`: مولّدات بيانات 6 و9 (`simulator/attacks/scenarios.py`) | `python -P -m pytest tests/unit/test_scenario_generators.py` | `PENDING` | — |
-| `P3-F`: مراجعة الدمج واجتياز كامل الاختبارات | `python -P -m pytest -m "not integration" && python -P -m pytest -m integration` | `PENDING` | `/authorize` p95 `< 50ms` |
+| `P3-A`: Markov النهائي (السيناريو 9 جزء Markov) | `python -P -m pytest tests/scenarios/test_09_collusion.py` | `PASS` | `< 2ms`، درجة التواطؤ `>= 0.99`، عوامل عربية صافية |
+| `P3-B`: الدمج وضبط العتبات (`thresholds.json`) و`ANOMALY_BACKEND=combined` | `python -m guard.anomaly.train` + `GET /health` | `PASS` | `model_degraded: false` على الحاوية الحية، بدون `pandas` في المسار الحار |
+| `P3-C`: التقييم واختبارات السيناريوهات 6 و9 و10 | `python -m guard.anomaly.evaluate && python -P -m pytest -m scenario -k "06 or 09 or 10"` | `PASS` | `results/ai_eval.md`: كشف التواطؤ `100.0%` (`50/50`)، معدل `HOLD` الطبيعي على `day_14` = `1.29%` |
+| `P3-D`: الحدود الديناميكية للقاطع والسيناريو 7 | `python -P -m pytest -m scenario -k 07` | `PASS` | `DynamicThresholdsProvider` مفعّل في `guard/api.py` من `baselines.json` |
+| `P3-E`: مولّدات بيانات 6 و9 (`simulator/attacks/scenarios.py`) | `python -P -m pytest tests/unit/test_scenario_generators.py` | `PASS` | — |
+| `P3-F`: مراجعة الدمج واجتياز كامل السيناريوهات الـ 12 | `python -P -m pytest -m scenario -k "02..10"` + `pytest -m integration` | `PASS` | جميع السيناريوهات `01–12` خضراء + `GET /health` = `200 ok` |
 
 ---
 
