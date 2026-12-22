@@ -22,6 +22,18 @@ def _guard_base_url() -> str:
     return os.getenv("GUARD_BASE_URL", "http://guard:8000").rstrip("/")
 
 
+def _database_url() -> str:
+    env_url = os.getenv("DASHBOARD_DATABASE_URL") or os.getenv("DATABASE_URL")
+    if env_url:
+        return env_url
+    user = os.getenv("POSTGRES_USER", "flowguard")
+    password = os.getenv("POSTGRES_PASSWORD", "change-me-local-only")
+    db = os.getenv("POSTGRES_DB", "flowguard")
+    host = os.getenv("POSTGRES_HOST", "postgres")
+    port = os.getenv("POSTGRES_PORT", "5432")
+    return f"postgresql://{user}:{password}@{host}:{port}/{db}"
+
+
 def fetch_signer_stats() -> dict[str, Any]:
     url = os.getenv("SIGNER_STATS_URL", "http://signer_gateway:8000/stats")
     try:
@@ -97,9 +109,7 @@ def submit_review_action(review_id: int, action: str, reviewer_id: str) -> tuple
 
 
 def fetch_audit_summary() -> dict[str, Any]:
-    dsn = os.getenv("DASHBOARD_DATABASE_URL") or os.getenv("DATABASE_URL")
-    if not dsn:
-        return {"count": 0, "head_hash": "—"}
+    dsn = _database_url()
     try:
         import psycopg
 
@@ -118,25 +128,19 @@ def fetch_audit_summary() -> dict[str, Any]:
 
 
 def verify_audit_chain() -> tuple[bool, str]:
-    dsn = os.getenv("DASHBOARD_DATABASE_URL") or os.getenv("DATABASE_URL")
-    if not dsn:
-        return False, "لا يوجد اتصال بقاعدة البيانات."
+    dsn = _database_url()
     try:
-        from scripts.verify_audit import verify_db
+        from scripts.verify_audit import verify_database
 
-        ok, broken_id, count = verify_db(dsn)
-        if ok:
-            return True, f"السجل سليم بالكامل ({count} صفاً)."
-        return False, f"تم اكتشاف عبث عند الصف رقم {broken_id}."
+        ok, message = verify_database(dsn)
+        return ok, message
     except (OSError, ImportError, ValueError, RuntimeError) as exc:
         return False, str(exc)
 
 
 def fetch_recent_ledger(limit: int = 50) -> list[dict[str, Any]]:
     """Fallback read-only query against ``ledger`` when guard is offline (legacy mode)."""
-    dsn = os.getenv("DASHBOARD_DATABASE_URL") or os.getenv("DATABASE_URL")
-    if not dsn:
-        return []
+    dsn = _database_url()
     try:
         import psycopg
         from psycopg.rows import dict_row

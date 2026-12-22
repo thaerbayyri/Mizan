@@ -109,7 +109,7 @@ with chart_col1:
         chart_df = pd.DataFrame(
             {"النوع": list(counts.keys()), "العدد": list(counts.values())}
         ).set_index("النوع")
-        st.bar_chart(chart_df)
+        st.bar_chart(chart_df, horizontal=True)
     else:
         st.info("لا توجد قرارات بعد لعرض المخطط.")
 
