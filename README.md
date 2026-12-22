@@ -197,6 +197,32 @@ Mizan/
 
 ---
 
+## 4. كيفية تعديل السياسات (How to change policy)
+
+1. عدّل ملف [`guard/policies.yaml`](guard/policies.yaml) (مثلاً رفع حد الموافقة المزدوجة لـ `swift` أو إضافة عملية حساسة جديدة تحت `sensitive_ops`).
+2. تحقّق من صحة الملف عبر: `python -P -m pytest tests/unit/test_policies.py`.
+3. أعد تشغيل خدمة الحارس: `docker compose restart guard`.
+4. **قاعدة الشخصين:** أي تغيير في السياسات أو إعادة ضبط قاطع الدائرة يجب أن يُراجَع ويُعتمد من مشغّلَين اثنين في الإنتاج.
+
+```yaml
+# مثال: إضافة عملية حساسة جديدة أو رفع حد SWIFT
+dual_approval:
+  swift: "100000.000"
+sensitive_ops:
+  - grant_permission
+  - change_limit
+  - add_beneficiary_high_value
+```
+
+## 5. القيود (Limitations)
+
+- المشروع نموذج أولي يعمل ببيانات **محاكاة اصطناعية** (`seed=42`) ولا يعكس بيانات مصرفية حقيقية.
+- لا يمنع الاختراق الأولي إذا كان المهاجم يمتلك تواطؤ منشئ ومعتمد معاً معاً، بل يرفع خطورته عبر نماذج الشذوذ وقاطع الدائرة.
+- استخدام Redis Streams أقل متانة من وسطاء إنتاجيين مثل Kafka، ويُفضّل تثبيت `guard/policies.yaml` بوضع `:ro` في الإنتاج (موثق في [`docs/RED_TEAM.md`](docs/RED_TEAM.md)).
+- في بيئة Docker Desktop على Windows، يتجاوز `p95` لـ `/authorize` عتبة `50 ms` عند التزامن بسبب عامل واحد في `uvicorn` وتشغيل `sklearn` متزامناً (موثق في [`docs/PERF.md`](docs/PERF.md)).
+
+---
+
 ## المصادر
 
 - [SOCRadar: How the Binance Hack (October 2026) Unfolded](https://socradar.io/blog/binance-hack-6-3b-hot-wallet-theft/)

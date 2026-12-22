@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -78,14 +79,28 @@ def evaluate_all(
     )
     smurf_res = combined.score(smurf_req, [], feature_vector=smurf_vec)
 
+    json_path = report_path.with_suffix(".json")
+    metrics = {
+        "normal_chains": len(normal_flags),
+        "normal_hold_rate_pct": round(hold_rate, 2),
+        "latency_p50_ms": round(p50_ms, 2),
+        "latency_p95_ms": round(p95_ms, 2),
+        "collusion_hits": collusion_hits,
+        "collusion_total": len(collusion_chains),
+        "collusion_detection_pct": round(collusion_rate, 1),
+        "smurfing_score": round(float(smurf_res.score), 4),
+        "smurfing_is_anomalous": bool(smurf_res.is_anomalous),
+        "smurfing_factors": list(smurf_res.top_factors),
+    }
+
     lines = [
         "# Combined AI Model Evaluation (`day_14` held-out + Scenarios 6 & 9)",
         "",
-        f"- **Held-out normal chains (`day_14`):** `{len(normal_flags)}`",
-        f"- **Normal HOLD rate (`day_14`):** **`{hold_rate:.2f}%`**",
-        f"- **Latency `p50` / `p95`:** `{p50_ms:.2f} ms` / **`{p95_ms:.2f} ms`** (budget `< 10 ms`)",
-        f"- **Scenario 9 (Collusion detection):** **`{collusion_rate:.1f}%`** (`{collusion_hits}/{len(collusion_chains)}`)",
-        f"- **Scenario 6 (Smurfing burst score):** **`{smurf_res.score:.4f}`** (`is_anomalous={smurf_res.is_anomalous}`, factors: {', '.join(smurf_res.top_factors) or 'none'})",
+        f"- **Held-out normal chains (`day_14`):** `{metrics['normal_chains']}`",
+        f"- **Normal HOLD rate (`day_14`):** **`{metrics['normal_hold_rate_pct']:.2f}%`**",
+        f"- **Latency `p50` / `p95`:** `{metrics['latency_p50_ms']:.2f} ms` / **`{metrics['latency_p95_ms']:.2f} ms`** (budget `< 10 ms`)",
+        f"- **Scenario 9 (Collusion detection):** **`{metrics['collusion_detection_pct']:.1f}%`** (`{collusion_hits}/{len(collusion_chains)}`)",
+        f"- **Scenario 6 (Smurfing burst score):** **`{metrics['smurfing_score']:.4f}`** (`is_anomalous={metrics['smurfing_is_anomalous']}`, factors: {', '.join(metrics['smurfing_factors']) or 'none'})",
         "",
         "## Guarantees",
         "",
@@ -95,6 +110,7 @@ def evaluate_all(
     text = "\n".join(lines) + "\n"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(text, encoding="utf-8")
+    json_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return text
 
 

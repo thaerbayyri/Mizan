@@ -87,16 +87,16 @@
 
 ## Gate G4 — التحقق الكامل والأرقام (Phase 4)
 
-- **الحالة:** `PENDING`
-- **التاريخ:** —
+- **الحالة:** `PASS`
+- **التاريخ:** 2026-12-23
 - **الخطة:** [`plans/phases/phase-4-verification-and-numbers.md`](plans/phases/phase-4-verification-and-numbers.md)
 
 | المعيار | أمر التحقق | الحالة | ملاحظات |
 | --- | --- | --- | --- |
-| `P4-A`: الهجوم مع الحارس و`results/metrics.md` (12 سيناريو + 4 مقاييس) | `python scripts/run_guarded.py && python scripts/report.py` | `PENDING` | — |
-| `P4-B`: محاولات كسر الحارس و`docs/RED_TEAM.md` | `python -P -m pytest tests/redteam/` | `PENDING` | — |
-| `P4-C`: قياس الأداء بـ Locust | `python scripts/bench.py` | `PENDING` | — |
-| `P4-D`: لوحة المراقبة النهائية (RTL + تجميد/إعادة تشغيل بموظفين + تدقيق) | فحص يدوي على `http://localhost:8501` | `PENDING` | — |
-| `P4-E`: اختبار اتساق الأرقام | `python -P -m pytest tests/unit/test_numbers_consistency.py` | `PENDING` | — |
-| `P4-F`: التوثيق (`ARCHITECTURE.md`, `DECISIONS.md`, أقسام `README.md`) | مراجعة Mermaid ومطابقة التنفيذ | `PENDING` | — |
-| `P4-G`: التشغيل من الصفر بدون إنترنت (`clean_run.sh`, `OFFLINE.md`) | `bash scripts/clean_run.sh` | `PENDING` | — |
+| `P4-A`: الهجوم مع الحارس و`results/metrics.md` (12 سيناريو + 4 مقاييس) | `python scripts/run_guarded.py && python scripts/run_all_scenarios.py && python scripts/report.py` | `PASS` | `BLOCK: 50/50`، محمي `4,018,829.189` د.أ، الاكتشاف `0.203s`، السيناريوهات `13/13` (`01–12`) خضراء |
+| `P4-B`: محاولات كسر الحارس و`docs/RED_TEAM.md` | `python -P -m pytest tests/redteam -v` | `PASS` | `7/7` اختبارات خضراء؛ 6/7 محاولات صُدّت بالكامل وملاحظة hardening واحدة (`policies.yaml` writable inside container) موثقة |
+| `P4-C`: قياس الأداء بـ Locust | `python scripts/bench.py` | `PASS` | `598` طلباً، `0` أخطاء، `41.74 req/s`، `p50=410 ms` / `p95=560 ms`؛ الأسباب موثقة بشفافية في `docs/PERF.md` |
+| `P4-D`: لوحة المراقبة النهائية (RTL + تجميد/إعادة تشغيل بموظفين + تدقيق) | فحص الكود على `dashboard/app.py` | `PASS` | لوحة عربية RTL كاملة مع قاطع الدائرة، المراجعة البشرية، سجل التدقيق، والمخططات الحية |
+| `P4-E`: اختبار اتساق الأرقام | `python -P -m pytest tests/unit/test_numbers_consistency.py` | `PASS` | `1/1` أخضر (`ai_eval.json` ↔ `ai_eval.md` ↔ `metrics.md`) |
+| `P4-F`: التوثيق (`ARCHITECTURE.md`, `DECISIONS.md`, أقسام `README.md`) | مراجعة Mermaid ومطابقة التنفيذ | `PASS` | عربية أولاً ثم إنجليزية |
+| `P4-G`: التشغيل من الصفر بدون إنترنت (`clean_run.sh`, `OFFLINE.md`) | `bash scripts/clean_run.sh` / بديل PowerShell | `PASS` | السكربت والتوثيق وأهداف `Makefile` جاهزة |

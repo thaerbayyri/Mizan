@@ -152,6 +152,7 @@ services:
       - ./infra/secrets/certs/guard.key:/run/secrets/guard.key:ro
       - ./infra/secrets/certs/ca.crt:/run/secrets/ca.crt:ro
       - ./guard/anomaly/models:/app/guard/anomaly/models:ro
+      - ./guard/policies.yaml:/app/guard/policies.yaml:ro
     networks: [guard_internal]
     healthcheck: *py-health
     restart: unless-stopped

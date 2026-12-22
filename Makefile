@@ -42,25 +42,25 @@ fmt:
 	ruff check --fix . && ruff format .
 
 train:
-	@echo "not implemented yet (owner: AI-3)"; exit 1
+	python -m guard.anomaly.train && python -m guard.anomaly.evaluate
 
 sim:
-	@echo "not implemented yet (owner: AI-1)"; exit 1
+	python simulator/normal_day.py --seed 42
 
 baseline:
-	@echo "not implemented yet (owner: SEC-4)"; exit 1
+	python scripts/run_baseline.py --duration 5 --rate 10 --seed 42
 
 guarded:
-	@echo "not implemented yet (owner: SEC-4)"; exit 1
+	python scripts/run_guarded.py --duration 5 --rate 10 --seed 42
 
 demo:
-	@echo "not implemented yet (owner: SEC-4)"; exit 1
+	@echo "Use SIGNER_MODE=guarded docker compose up -d and open http://localhost:8501"
 
 bench:
-	@echo "not implemented yet (owner: SEC-3)"; exit 1
+	python scripts/bench.py
 
 report:
-	@echo "not implemented yet (owner: SEC-4)"; exit 1
+	python scripts/report.py
 
 verify-audit:
-	@echo "not implemented yet (owner: SEC-3)"; exit 1
+	python scripts/verify_audit.py
