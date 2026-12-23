@@ -131,7 +131,6 @@ Every module, class, and function in the repository is documented below, grouped
 | [`bank/common/clock.py`](bank/common/clock.py) | `now_utc`, `now_iso_ms`, `epoch_ms` | Injectable UTC clock helpers returning timezone-aware datetimes, ISO-8601 millisecond strings with trailing `Z`, and integer epoch milliseconds for deterministic testing. |
 | [`bank/common/config.py`](bank/common/config.py) | `_default_database_url`, `ServiceSettings`, `load_settings` | Environment-driven configuration dataclass loading Redis/Postgres URLs, mTLS certificate paths, signing key paths, and service IDs. |
 | [`bank/common/service_base.py`](bank/common/service_base.py) | `JsonLogFormatter`, `configure_json_logging`, `build_and_emit`, `create_mtls_client`, `create_service_app` | Shared FastAPI factory for mock bank services: configures structured JSON logging (`payment_id`, `trace_id`), builds/signs/publishes events, creates mTLS `httpx` clients, and wires standard `/health` endpoints. |
-| [`bank/common/events.py`](bank/common/events.py) & [`bank/common/clients.py`](bank/common/clients.py) | Module stubs | Reserved namespace stubs whose concrete implementations live in `contracts.py`, `canonical.py`, `bus.py`, and `db.py`. |
 
 ### 2.3 Guard Core (`guard/`)
 
@@ -208,7 +207,6 @@ Every module, class, and function in the repository is documented below, grouped
 | [`scripts/demo.py`](scripts/demo.py) | `build_demo_steps`, `_run_action`, `run_demo`, `main` | Interactive 3-minute live demo orchestrator stepping through legacy baseline vs. guarded defense, dashboards, and audit verification. |
 | [`infra/keys/gen_keys.py`](infra/keys/gen_keys.py) | `_chmod_600`, `_load_or_generate_key`, `_raw_public_key_b64`, `generate_keys`, `main` | Generates Ed25519 private keys in `infra/secrets/` (mode `0600`) for every bank and guard service and writes the public key mapping to `infra/keys/registry.json`. |
 | [`infra/certs/gen_certs.sh`](infra/certs/gen_certs.sh) | Shell script | Generates the internal root CA and per-service mTLS leaf certificates for `payments_svc`, `payroll_svc`, `guard`, `guard_nginx`, and `signer_nginx`. |
-| [`infra/docker/placeholder.py`](infra/docker/placeholder.py) | `health` | Minimal FastAPI `/health` placeholder used during Phase 0 container scaffolding before real service commands replaced it. |
 
 ---
 
@@ -216,7 +214,7 @@ Every module, class, and function in the repository is documented below, grouped
 
 ```text
 Mizan/
-├── README.md, AGENTS.md, CLAUDE.md          # Overview, flowchart, function reference, and agent rules
+├── README.md, AGENTS.md                     # Overview, flowchart, function reference, and contributor rules
 ├── docker-compose.yml                       # Full guarded stack (bank_net + isolated guard_internal)
 ├── docker-compose.legacy.yml                # Unguarded legacy baseline profile
 ├── Makefile                                 # Setup, train, test, lint, bench, report, verify-audit, demo
@@ -231,8 +229,7 @@ Mizan/
 ├── scripts/                                 # Baseline/guarded/scenario/bench/report/audit/demo CLI runners
 ├── tests/                                   # unit/, scenarios/ (12 scenarios), integration/, redteam/, load/
 ├── results/                                 # Measured JSON/MD/XML artifacts (metrics.md, ai_eval, bench, guarded)
-├── docs/                                    # SPEC, CONTRACTS, ARCHITECTURE, SETUP, DEMO, PERF, RED_TEAM, figures/
-└── plan/                                    # Project plan and per-phase / per-member task prompts
+└── docs/                                    # SPEC, CONTRACTS, ARCHITECTURE, SETUP, DEMO, PERF, RED_TEAM, figures/
 ```
 
 ---
@@ -251,7 +248,7 @@ Seven tracks, each owning an independent slice of the codebase so everyone worke
 | **AI-2** · jodi | Sequence Model (Markov) | Sample event fixture, event tokenization and Markov v1, training on full data, final delivery, clean-machine offline run | P0-G, P1-G, P2-G, P3-A, P4-G |
 | **AI-3** · jodi | Isolation Forest & Evaluation | Model interface and stub, features and v1 model, baselines file, combined model and threshold tuning, evaluation of scenarios 6/9/10, numbers consistency | P0-H, P1-H, P2-H, P3-B, P3-C, P4-E |
 
-Each person has a `plan/<name>-tasks/` folder containing `ROLE_PROMPT.md` and `TASKS.md`: [`thaer`](plan/thaer-tasks/TASKS.md) · [`omar`](plan/omar-tasks/TASKS.md) · [`obaida`](plan/obaida-tasks/TASKS.md) · [`jodi`](plan/jodi-tasks/TASKS.md) · [`tema`](plan/tema-tasks/TASKS.md). Full task index in [`plan/tasks/README.md`](plan/tasks/README.md).
+See [`docs/TEAM_TASKS.md`](docs/TEAM_TASKS.md) and [`docs/BUILD_SEQUENCE.md`](docs/BUILD_SEQUENCE.md) for the full phase breakdown and cross-member handoffs.
 
 ---
 
