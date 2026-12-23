@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.0 -4.0 2108.0 1328.0" width="2108" height="1328" role="img" aria-label="Mizan Flow Guard End-to-End Architecture and Decision Flowchart">
+<defs>
+<style>
+  text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; }
+</style>
+</defs>
+<rect x="6.0" y="-4.0" width="2108.0" height="1328.0" fill="#ffffff" />
+<defs>
+  <marker id="arrow_0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#1d4ed8" /></marker>
+  <marker id="arrow_1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#0369a1" /></marker>
+  <marker id="arrow_2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#15803d" /></marker>
+  <marker id="arrow_3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#dc2626" /></marker>
+  <marker id="arrow_4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#4f46e5" /></marker>
+  <marker id="arrow_5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#64748b" /></marker>
+  <marker id="arrow_6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#ea580c" /></marker>
+  <marker id="arrow_7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#ca8a04" /></marker>
+  <marker id="arrow_8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#6d28d9" /></marker>
+  <marker id="arrow_9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#991b1b" /></marker>
+</defs>
+<rect x="30.0" y="20.0" width="2060.0" height="82.0" rx="10" ry="10" fill="#0f172a" stroke="#0f172a" stroke-width="2" />
+<text x="1060.0" y="52.4" font-size="20.0" font-weight="700" fill="#f8fafc" text-anchor="middle">Mizan · Flow Guard — End-to-End Architecture &amp; POST /authorize Decision Flowchart</text>
+<text x="1060.0" y="78.0" font-size="20.0" font-weight="400" fill="#f8fafc" text-anchor="middle">Independent fail-closed guard sitting in front of the bank signing gateway  |  Decisions: ALLOW · HOLD · BLOCK · FREEZE</text>
+<rect x="30.0" y="125.0" width="400.0" height="1175.0" rx="10" ry="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 6" />
+<text x="46.0" y="153.2" font-size="18.0" font-weight="700" fill="#1d4ed8" text-anchor="start">1. Bank Network (bank_net)</text>
+<rect x="55.0" y="175.0" width="350.0" height="92.0" rx="10" ry="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+<text x="230.0" y="206.0" font-size="14.0" font-weight="700" fill="#0f172a" text-anchor="middle">payments_svc / payroll_svc (Maker)</text>
+<text x="230.0" y="223.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Emits CREATED -&gt; VALIDATED</text>
+<text x="230.0" y="241.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Signed with Ed25519 service private key</text>
+<rect x="55.0" y="310.0" width="350.0" height="92.0" rx="10" ry="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+<text x="230.0" y="341.0" font-size="14.0" font-weight="700" fill="#0f172a" text-anchor="middle">approvals_svc (Checker)</text>
+<text x="230.0" y="358.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Emits APPROVED (Maker != Checker)</text>
+<text x="230.0" y="376.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Dual approval if above channel threshold</text>
+<rect x="55.0" y="445.0" width="350.0" height="92.0" rx="10" ry="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+<text x="230.0" y="476.0" font-size="14.0" font-weight="700" fill="#0f172a" text-anchor="middle">limits_svc (Account Limits)</text>
+<text x="230.0" y="493.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Checks daily cap &amp; balance in PostgreSQL</text>
+<text x="230.0" y="511.9" font-size="14.0" font-weight="400" fill="#0f172a" text-anchor="middle">Emits LIMIT_CHECKED</text>
+<rect x="55.0" y="580.0" width="350.0" height="102.0" rx="10" ry="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+<text x="230.0" y="616.0" font-size="14.0" font-weight="700" fill="#0c4a6e" text-anchor="middle">Redis Streams Bus + recorder.py</text>
+<text x="230.0" y="633.9" font-size="14.0" font-weight="400" fill="#0c4a6e" text-anchor="middle">XADD events:{payment_id} &amp; events:all</text>
+<text x="230.0" y="651.9" font-size="14.0" font-weight="400" fill="#0c4a6e" text-anchor="middle">recorder persists idempotently -&gt; PostgreSQL</text>
+<path d="M 230.0 267.0 L 230.0 310.0" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_0)" />
+<path d="M 230.0 402.0 L 230.0 445.0" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_0)" />
+<path d="M 230.0 537.0 L 230.0 580.0" fill="none" stroke="#0369a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_1)" />
+<rect x="55.0" y="755.0" width="350.0" height="150.0" rx="10" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2" stroke-dasharray="8 6" />
+<text x="230.0" y="806.1" font-size="14.0" font-weight="700" fill="#991b1b" text-anchor="middle">rogue (Compromised Attacker Container)</text>
+<text x="230.0" y="824.0" font-size="14.0" font-weight="400" fill="#991b1b" text-anchor="middle">Stolen payments_svc mTLS cert &amp; key</text>
+<text x="230.0" y="841.9" font-size="14.0" font-weight="400" fill="#991b1b" text-anchor="middle">Replays unsigned / unapproved requests</text>
+<text x="230.0" y="859.8" font-size="14.0" font-weight="400" fill="#991b1b" text-anchor="middle">Container image NOT in trusted_images.lock</text>
+<rect x="55.0" y="960.0" width="350.0" height="305.0" rx="10" ry="10" fill="#f8fafc" stroke="#475569" stroke-width="2" />
+<text x="230.0" y="1057.0" font-size="13.0" font-weight="700" fill="#334155" text-anchor="middle">Simulators, Training &amp; Dashboards</text>
+<text x="230.0" y="1073.6" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">------------------------------------</text>
+<text x="230.0" y="1090.3" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• seed_data.py: 2k accounts, 5k benefs</text>
+<text x="230.0" y="1106.9" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• offline_generator.py: 14 days (~100k tx)</text>
+<text x="230.0" y="1123.5" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• normal_day.py: live bank traffic</text>
+<text x="230.0" y="1140.2" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• binance_replay.py &amp; scenarios.py</text>
+<text x="230.0" y="1156.8" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• Managers Center (:8501)</text>
+<text x="230.0" y="1173.5" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">• Adversary Console (:8502)</text>
+<rect x="535.0" y="125.0" width="230.0" height="1175.0" rx="10" ry="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="8 6" />
+<text x="551.0" y="153.2" font-size="18.0" font-weight="700" fill="#b45309" text-anchor="start">2. mTLS Boundary</text>
+<rect x="555.0" y="420.0" width="190.0" height="220.0" rx="10" ry="10" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+<text x="650.0" y="474.5" font-size="13.0" font-weight="700" fill="#78350f" text-anchor="middle">guard_nginx (:8443)</text>
+<text x="650.0" y="491.1" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">Mandatory mTLS Proxy</text>
+<text x="650.0" y="507.8" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">---------------------</text>
+<text x="650.0" y="524.4" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">Verifies client cert</text>
+<text x="650.0" y="541.0" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">against Internal CA</text>
+<text x="650.0" y="557.7" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">Injects X-Client-CN</text>
+<text x="650.0" y="574.3" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">&amp; proxy secret</text>
+<text x="650.0" y="591.0" font-size="13.0" font-weight="400" fill="#78350f" text-anchor="middle">No cert -&gt; HTTP 400</text>
+<rect x="555.0" y="745.0" width="190.0" height="165.0" rx="10" ry="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+<text x="650.0" y="788.6" font-size="13.0" font-weight="700" fill="#334155" text-anchor="middle">docker-proxy</text>
+<text x="650.0" y="805.3" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">(Read-Only Socket)</text>
+<text x="650.0" y="821.9" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">---------------------</text>
+<text x="650.0" y="838.5" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">CONTAINERS=1 only</text>
+<text x="650.0" y="855.2" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">Resolves caller IP</text>
+<text x="650.0" y="871.8" font-size="13.0" font-weight="400" fill="#334155" text-anchor="middle">-&gt; Docker Image ID</text>
+<path d="M 405.0 490.0 L 555.0 490.0" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="485.0" y="462.8" font-size="12.0" font-weight="700" fill="#15803d" text-anchor="middle">POST /authorize</text>
+<text x="485.0" y="477.8" font-size="12.0" font-weight="400" fill="#15803d" text-anchor="middle">(mTLS)</text>
+<path d="M 405.0 830.0 L 480.0 830.0 L 480.0 585.0 L 555.0 585.0" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow_3)" />
+<text x="488.0" y="698.8" font-size="12.0" font-weight="700" fill="#dc2626" text-anchor="start">Attack</text>
+<text x="488.0" y="713.8" font-size="12.0" font-weight="400" fill="#dc2626" text-anchor="start">Path</text>
+<rect x="820.0" y="125.0" width="675.0" height="1175.0" rx="10" ry="10" fill="#f5f3ff" stroke="#4f46e5" stroke-width="2" stroke-dasharray="8 6" />
+<text x="836.0" y="153.2" font-size="18.0" font-weight="700" fill="#3730a3" text-anchor="start">3. Isolated Guard Network (guard_internal) — guard/decision.py Pipeline</text>
+<path d="M 745.0 500.0 L 785.0 500.0 L 785.0 212.0 L 850.0 212.0" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_4)" />
+<path d="M 745.0 828.0 L 800.0 828.0 L 800.0 240.0 L 850.0 240.0" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow_5)" />
+<rect x="850.0" y="175.0" width="385.0" height="86.0" rx="10" ry="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2" />
+<text x="1042.5" y="212.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 1 · Provenance (provenance.py + attestor.py)</text>
+<text x="1042.5" y="229.1" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">mTLS CN + pinned image ID + allowed op &amp; channel</text>
+<rect x="1280.0" y="189.0" width="190.0" height="58.0" rx="10" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2" />
+<text x="1375.0" y="212.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">FAIL -&gt; BLOCK</text>
+<text x="1375.0" y="228.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(UNTRUSTED_SOURCE)</text>
+<path d="M 1235.0 218.0 L 1280.0 218.0" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_3)" />
+<path d="M 1042.0 261.0 L 1042.0 297.0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="1052.0" y="276.9" font-size="11.0" font-weight="700" fill="#15803d" text-anchor="start">pass</text>
+<rect x="850.0" y="297.0" width="385.0" height="86.0" rx="10" ry="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2" />
+<text x="1042.5" y="334.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 2 · State Machine (state_machine.py)</text>
+<text x="1042.5" y="351.1" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">Ed25519 sigs · order · Maker!=Checker · dual · timeouts</text>
+<rect x="1280.0" y="311.0" width="190.0" height="58.0" rx="10" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2" />
+<text x="1375.0" y="334.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">FAIL -&gt; BLOCK</text>
+<text x="1375.0" y="350.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(BAD_SIG / ORDER / SoD)</text>
+<path d="M 1235.0 340.0 L 1280.0 340.0" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_3)" />
+<path d="M 1042.0 383.0 L 1042.0 419.0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="1052.0" y="398.9" font-size="11.0" font-weight="700" fill="#15803d" text-anchor="start">pass</text>
+<rect x="850.0" y="419.0" width="385.0" height="86.0" rx="10" ry="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2" />
+<text x="1042.5" y="456.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 3 · Idempotency Pre-Check (idempotency.py)</text>
+<text x="1042.5" y="473.1" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">Redis SET NX EX 86400 check (signed once only)</text>
+<rect x="1280.0" y="433.0" width="190.0" height="58.0" rx="10" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2" />
+<text x="1375.0" y="456.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">DUP -&gt; BLOCK</text>
+<text x="1375.0" y="472.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(DUPLICATE_SIGN)</text>
+<path d="M 1235.0 462.0 L 1280.0 462.0" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_3)" />
+<path d="M 1042.0 505.0 L 1042.0 541.0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="1052.0" y="520.9" font-size="11.0" font-weight="700" fill="#15803d" text-anchor="start">pass</text>
+<rect x="850.0" y="541.0" width="385.0" height="86.0" rx="10" ry="10" fill="#eef2ff" stroke="#4338ca" stroke-width="2" />
+<text x="1042.5" y="578.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 4 · Circuit Breaker (circuit_breaker.py)</text>
+<text x="1042.5" y="595.0" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">60s / 600s Redis ZSET windows · dynamic baselines.json</text>
+<rect x="1280.0" y="555.0" width="190.0" height="58.0" rx="10" ry="10" fill="#ffedd5" stroke="#ea580c" stroke-width="2" />
+<text x="1375.0" y="578.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">TRIP -&gt; FREEZE / HOLD</text>
+<text x="1375.0" y="594.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(VELOCITY_EXCEEDED)</text>
+<path d="M 1235.0 584.0 L 1280.0 584.0" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_6)" />
+<path d="M 1042.0 627.0 L 1042.0 663.0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="1052.0" y="642.9" font-size="11.0" font-weight="700" fill="#15803d" text-anchor="start">pass</text>
+<rect x="850.0" y="663.0" width="385.0" height="86.0" rx="10" ry="10" fill="#fefce8" stroke="#a16207" stroke-width="2" />
+<text x="1042.5" y="700.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 5 · Sensitive Ops Gate (sensitive_ops.py)</text>
+<text x="1042.5" y="717.0" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">grant_permission · change_limit · high-val benef · off-hrs</text>
+<rect x="1280.0" y="677.0" width="190.0" height="58.0" rx="10" ry="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2" />
+<text x="1375.0" y="700.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">MATCH -&gt; +HOLD</text>
+<text x="1375.0" y="716.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(SENSITIVE_OP)</text>
+<path d="M 1235.0 706.0 L 1280.0 706.0" fill="none" stroke="#ca8a04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_7)" />
+<path d="M 1042.0 749.0 L 1042.0 785.0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<text x="1052.0" y="764.9" font-size="11.0" font-weight="700" fill="#15803d" text-anchor="start">next</text>
+<rect x="850.0" y="785.0" width="385.0" height="86.0" rx="10" ry="10" fill="#fefce8" stroke="#a16207" stroke-width="2" />
+<text x="1042.5" y="822.4" font-size="13.0" font-weight="700" fill="#0f172a" text-anchor="middle">Step 6 · AI Anomaly Score (anomaly/combined.py)</text>
+<text x="1042.5" y="839.0" font-size="13.0" font-weight="400" fill="#0f172a" text-anchor="middle">Markov (sequences) + IsolationForest (rhythm) · HOLD-only</text>
+<rect x="1280.0" y="799.0" width="190.0" height="58.0" rx="10" ry="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2" />
+<text x="1375.0" y="822.8" font-size="12.0" font-weight="700" fill="#0f172a" text-anchor="middle">ANOMALY -&gt; +HOLD</text>
+<text x="1375.0" y="838.2" font-size="12.0" font-weight="400" fill="#0f172a" text-anchor="middle">(UNUSUAL_SEQUENCE)</text>
+<path d="M 1235.0 828.0 L 1280.0 828.0" fill="none" stroke="#ca8a04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_7)" />
+<path d="M 1042.0 871.0 L 1042.0 915.0" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_8)" />
+<rect x="850.0" y="915.0" width="620.0" height="142.0" rx="10" ry="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="3" />
+<text x="1160.0" y="955.4" font-size="13.0" font-weight="700" fill="#2e1065" text-anchor="middle">Step 7 · Mandatory Pre-Response Audit Log (audit_log.py -&gt; PostgreSQL)</text>
+<text x="1160.0" y="972.1" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">------------------------------------------------------------------</text>
+<text x="1160.0" y="988.7" font-size="13.0" font-weight="400" fill="#2e1065" text-anchor="middle">• If clean &amp; no HOLD reasons: atomic Redis claim(payment_id) -&gt; ALLOW</text>
+<text x="1160.0" y="1005.4" font-size="13.0" font-weight="400" fill="#2e1065" text-anchor="middle">• Append SHA-256(prev_hash + canonical_json) under PG advisory lock</text>
+<text x="1160.0" y="1022.0" font-size="13.0" font-weight="400" fill="#2e1065" text-anchor="middle">• Written BEFORE any HTTP response or signer dispatch</text>
+<rect x="850.0" y="1095.0" width="620.0" height="172.0" rx="10" ry="10" fill="#fef2f2" stroke="#991b1b" stroke-width="2" stroke-dasharray="8 6" />
+<text x="1160.0" y="1142.1" font-size="13.0" font-weight="700" fill="#7f1d1d" text-anchor="middle">Fail-Closed Guarantee &amp; Bilingual Reasons</text>
+<text x="1160.0" y="1158.8" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">----------------------------------------------------</text>
+<text x="1160.0" y="1175.4" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Any Guard / Redis / PostgreSQL / Audit error -&gt; BLOCK (GUARD_ERROR)</text>
+<text x="1160.0" y="1192.0" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Guard downtime -&gt; signer_gateway rejects ALL requests (HTTP 403)</text>
+<text x="1160.0" y="1208.7" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• guard/reasons.py attaches Arabic + English reason messages</text>
+<text x="1160.0" y="1225.3" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Guard holds NO bank signing keys (independent &amp; droppable)</text>
+<path d="M 1160.0 1057.0 L 1160.0 1095.0" fill="none" stroke="#991b1b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow_9)" />
+<rect x="1600.0" y="125.0" width="490.0" height="1175.0" rx="10" ry="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2" stroke-dasharray="8 6" />
+<text x="1616.0" y="153.2" font-size="18.0" font-weight="700" fill="#166534" text-anchor="start">4. Guard Decisions &amp; Downstream Actions</text>
+<rect x="1625.0" y="175.0" width="440.0" height="250.0" rx="10" ry="10" fill="#dcfce7" stroke="#15803d" stroke-width="3" />
+<text x="1845.0" y="244.5" font-size="13.0" font-weight="700" fill="#14532d" text-anchor="middle">ALLOW -&gt; Signer Gateway</text>
+<text x="1845.0" y="261.1" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">--------------------------------------</text>
+<text x="1845.0" y="277.8" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">1. guard/token.py mints short-lived (&lt;=30s),</text>
+<text x="1845.0" y="294.4" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">   single-use Ed25519 X-Guard-Token</text>
+<text x="1845.0" y="311.1" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">2. Forwarded via signer_nginx (mTLS)</text>
+<text x="1845.0" y="327.7" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">3. signer_gateway.py verifies token &amp; binds</text>
+<text x="1845.0" y="344.3" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">   payment, amount, channel, beneficiary</text>
+<text x="1845.0" y="361.0" font-size="13.0" font-weight="400" fill="#14532d" text-anchor="middle">4. Signs payment &amp; inserts settled_ledger</text>
+<rect x="1625.0" y="465.0" width="440.0" height="265.0" rx="10" ry="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="3" />
+<text x="1845.0" y="542.0" font-size="13.0" font-weight="700" fill="#713f12" text-anchor="middle">HOLD -&gt; Human Review Queue</text>
+<text x="1845.0" y="558.6" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">--------------------------------------</text>
+<text x="1845.0" y="575.3" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">1. Enqueued in PostgreSQL review_queue</text>
+<text x="1845.0" y="591.9" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">2. api_review.py + review.py enforce</text>
+<text x="1845.0" y="608.5" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">   separation of duties &amp; dual-reviewer rules</text>
+<text x="1845.0" y="625.2" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">3. Reviewed in Bank Managers Center (:8501)</text>
+<text x="1845.0" y="641.8" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">4. Approved -&gt; mint X-Guard-Token -&gt; Signer</text>
+<text x="1845.0" y="658.5" font-size="13.0" font-weight="400" fill="#713f12" text-anchor="middle">5. Rejected -&gt; audited &amp; permanently closed</text>
+<rect x="1625.0" y="770.0" width="440.0" height="210.0" rx="10" ry="10" fill="#fee2e2" stroke="#dc2626" stroke-width="3" />
+<text x="1845.0" y="836.1" font-size="13.0" font-weight="700" fill="#7f1d1d" text-anchor="middle">BLOCK -&gt; Rejected Immediately</text>
+<text x="1845.0" y="852.8" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">--------------------------------------</text>
+<text x="1845.0" y="869.4" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Signer gateway is NEVER contacted</text>
+<text x="1845.0" y="886.0" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Returns HTTP 200 decision=BLOCK</text>
+<text x="1845.0" y="902.7" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">  with AR + EN reason_codes &amp; risk_score</text>
+<text x="1845.0" y="919.3" font-size="13.0" font-weight="400" fill="#7f1d1d" text-anchor="middle">• Verified: 0.000 JOD stolen in guarded replay</text>
+<rect x="1625.0" y="1020.0" width="440.0" height="245.0" rx="10" ry="10" fill="#ffedd5" stroke="#ea580c" stroke-width="3" />
+<text x="1845.0" y="1087.0" font-size="13.0" font-weight="700" fill="#7c2d12" text-anchor="middle">FREEZE -&gt; Channel / Global Lock</text>
+<text x="1845.0" y="1103.6" font-size="13.0" font-weight="400" fill="#94a3b8" text-anchor="middle">--------------------------------------</text>
+<text x="1845.0" y="1120.3" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">• Ladder: NORMAL -&gt; HOLD_NEW -&gt;</text>
+<text x="1845.0" y="1136.9" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">  CHANNEL_FROZEN -&gt; GLOBAL_FROZEN</text>
+<text x="1845.0" y="1153.5" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">• Halts compromised channel or all signing</text>
+<text x="1845.0" y="1170.2" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">• Requires Two-Person Reset:</text>
+<text x="1845.0" y="1186.8" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">  2 distinct operators within 10 min via</text>
+<text x="1845.0" y="1203.5" font-size="13.0" font-weight="400" fill="#7c2d12" text-anchor="middle">  POST /breaker/reset (:8501 Dashboard)</text>
+<path d="M 1470.0 945.0 L 1510.0 945.0 L 1510.0 300.0 L 1625.0 300.0" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_2)" />
+<path d="M 1470.0 972.0 L 1525.0 972.0 L 1525.0 597.0 L 1625.0 597.0" fill="none" stroke="#ca8a04" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_7)" />
+<path d="M 1470.0 999.0 L 1540.0 999.0 L 1540.0 875.0 L 1625.0 875.0" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_3)" />
+<path d="M 1470.0 1026.0 L 1555.0 1026.0 L 1555.0 1142.0 L 1625.0 1142.0" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow_6)" />
+<text x="1576.0" y="286.8" font-size="12.0" font-weight="700" fill="#15803d" text-anchor="middle">ALLOW</text>
+<text x="1577.0" y="583.8" font-size="12.0" font-weight="700" fill="#a16207" text-anchor="middle">HOLD</text>
+<text x="1577.0" y="861.8" font-size="12.0" font-weight="700" fill="#dc2626" text-anchor="middle">BLOCK</text>
+<text x="1591.0" y="1128.8" font-size="12.0" font-weight="700" fill="#ea580c" text-anchor="middle">FREEZE</text>
+</svg>
