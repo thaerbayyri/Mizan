@@ -1,19 +1,21 @@
-"""Signer gateway (legacy mode in Phase 1). Owner: SEC-1.
+"""Signer gateway (guarded by default; legacy opt-in for baseline demo). Owner: SEC-1.
 
-See docs/SPEC.md §5.2 and P1-C.
-In SIGNER_MODE=legacy, accepts any caller (models today's vulnerable bank).
-In Phase 2, guarded mode plugs into ``authorize_caller(request)``.
+See docs/SPEC.md §5.2, P1-C, and P2-D.
 """
 
 from __future__ import annotations
 
+import hmac
+import math
 import re
+import time
 from decimal import Decimal, InvalidOperation
 
 import psycopg
 from fastapi import HTTPException, Request
 from pydantic import BaseModel
 
+from bank.common.bus import create_redis
 from bank.common.clock import now_utc
 from bank.common.db import db_conn
 from bank.common.service_base import build_and_emit, create_service_app
@@ -23,8 +25,10 @@ SERVICE_ID = "signer_gateway"
 AMOUNT_RE = re.compile(r"^\d+\.\d{3}$")
 MAX_TOKEN_TTL_S = 30.0
 NONCE_TTL_S = 60
+REGISTRY_TTL_S = 60.0
 
 app = create_service_app(SERVICE_ID, title="Flow Guard — Signer Gateway")
+app.state.guard_redis = create_redis(app.state.settings.guard_redis_url)
 
 
 class SignRequest(BaseModel):
@@ -36,20 +40,42 @@ class SignRequest(BaseModel):
     op_type: str
 
 
-def authorize_caller(request: Request, body: SignRequest | None = None) -> None:
+def _get_guard_public_key() -> object:
+    now = time.monotonic()
+    registry = getattr(app.state, "registry", None)
+    loaded_at = float(getattr(app.state, "registry_loaded_at", 0.0))
+    if not registry or "guard" not in registry or (now - loaded_at) > REGISTRY_TTL_S:
+        try:
+            registry = load_registry(app.state.settings.registry_path)
+            app.state.registry = registry
+            app.state.registry_loaded_at = now
+        except Exception as exc:
+            raise HTTPException(status_code=403, detail="REGISTRY_UNAVAILABLE") from exc
+
+    guard_pub = registry.get("guard")
+    if guard_pub is None:
+        raise HTTPException(status_code=403, detail="GUARD_KEY_MISSING")
+    return guard_pub
+
+
+def authorize_caller(request: Request, body: SignRequest | None = None) -> str | None:
     """Validate caller authorization based on ``SIGNER_MODE``.
 
-    - ``legacy``: accepts any caller (models today's vulnerable bank).
-    - ``guarded``: requires ``X-Client-CN == "guard"`` AND a valid Ed25519
-      ``X-Guard-Token`` bound to payment_id, amount_jod, channel, decision=ALLOW,
-      exp <= 30 s, and an unused nonce stored in Redis for 60 s.
+    Returns the token ``nonce`` (to be claimed in Redis) in ``guarded`` mode, or
+    ``None`` in ``legacy`` mode.
     """
-    mode = app.state.settings.signer_mode
+    settings = app.state.settings
+    mode = settings.signer_mode
     if mode == "legacy":
-        return
+        return None
 
     if mode != "guarded":
         raise HTTPException(status_code=403, detail=f"Unknown SIGNER_MODE={mode!r}")
+
+    if settings.proxy_secret:
+        provided_secret = request.headers.get("X-Proxy-Secret", "")
+        if not provided_secret or not hmac.compare_digest(provided_secret, settings.proxy_secret):
+            raise HTTPException(status_code=403, detail="INVALID_PROXY_SECRET")
 
     client_cn = request.headers.get("X-Client-CN")
     if client_cn != "guard":
@@ -59,43 +85,38 @@ def authorize_caller(request: Request, body: SignRequest | None = None) -> None:
     if not token:
         raise HTTPException(status_code=403, detail="MISSING_GUARD_TOKEN")
 
-    registry_path = app.state.settings.registry_path
-    registry = getattr(app.state, "registry", None)
-    if not registry:
-        try:
-            registry = load_registry(registry_path)
-            app.state.registry = registry
-        except Exception as exc:
-            raise HTTPException(status_code=403, detail="REGISTRY_UNAVAILABLE") from exc
-
-    guard_pub = registry.get("guard")
-    if guard_pub is None:
-        raise HTTPException(status_code=403, detail="GUARD_KEY_MISSING")
-
-    import time
-
+    guard_pub = _get_guard_public_key()
     now = time.time()
-    payload = verify_token(token, guard_pub, now=now)
+    payload = verify_token(token, guard_pub, now=now)  # type: ignore[arg-type]
     if payload is None:
         raise HTTPException(status_code=403, detail="INVALID_OR_EXPIRED_GUARD_TOKEN")
 
     if payload.get("decision") != "ALLOW":
         raise HTTPException(status_code=403, detail="GUARD_TOKEN_NOT_ALLOW")
 
-    if float(payload["exp"]) - now > MAX_TOKEN_TTL_S + 1.0:
+    try:
+        exp = float(payload["exp"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=403, detail="INVALID_OR_EXPIRED_GUARD_TOKEN") from exc
+    if not math.isfinite(exp) or (exp - now) > MAX_TOKEN_TTL_S:
         raise HTTPException(status_code=403, detail="GUARD_TOKEN_TTL_EXCEEDED")
 
     if body is not None and (
         payload.get("payment_id") != body.payment_id
+        or payload.get("account_id") != body.account_id
+        or payload.get("beneficiary_id") != body.beneficiary_id
+        or payload.get("op_type") != body.op_type
         or payload.get("amount_jod") != body.amount_jod
         or payload.get("channel") != body.channel
     ):
         raise HTTPException(status_code=403, detail="GUARD_TOKEN_MISMATCH")
 
     nonce = str(payload["nonce"])
-    claimed = app.state.redis.set(f"signer:nonce:{nonce}", "1", nx=True, ex=NONCE_TTL_S)
+    nonce_redis = getattr(app.state, "guard_redis", app.state.redis)
+    claimed = nonce_redis.set(f"signer:nonce:{nonce}", "1", nx=True, ex=NONCE_TTL_S)
     if not claimed:
         raise HTTPException(status_code=403, detail="GUARD_TOKEN_REPLAY")
+    return nonce
 
 
 def _parse_amount(amount_jod: str) -> Decimal:
@@ -122,6 +143,20 @@ def sign_payment(body: SignRequest, request: Request) -> dict[str, str]:
             with conn.cursor() as cur:
                 cur.execute(
                     """
+                    UPDATE accounts
+                    SET balance_jod = balance_jod - %s
+                    WHERE id = %s AND balance_jod >= %s
+                    """,
+                    (f"{amount:.3f}", body.account_id, f"{amount:.3f}"),
+                )
+                if cur.rowcount != 1:
+                    conn.rollback()
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Account not found or insufficient balance",
+                    )
+                cur.execute(
+                    """
                     INSERT INTO ledger
                         (payment_id, debit_account, credit_beneficiary, amount_jod,
                          channel, signed_at, mode)
@@ -136,14 +171,6 @@ def sign_payment(body: SignRequest, request: Request) -> dict[str, str]:
                         signed_at,
                         settings.signer_mode,
                     ),
-                )
-                cur.execute(
-                    """
-                    UPDATE accounts
-                    SET balance_jod = balance_jod - %s
-                    WHERE id = %s
-                    """,
-                    (f"{amount:.3f}", body.account_id),
                 )
             conn.commit()
         except psycopg.errors.UniqueViolation as exc:
@@ -186,8 +213,13 @@ def sign_payment(body: SignRequest, request: Request) -> dict[str, str]:
 
 
 @app.get("/stats")
-def get_stats() -> dict[str, object]:
+def get_stats(request: Request) -> dict[str, object]:
     settings = app.state.settings
+    if settings.signer_mode == "guarded" and settings.proxy_secret:
+        provided = request.headers.get("X-Proxy-Secret", "")
+        if not provided or not hmac.compare_digest(provided, settings.proxy_secret):
+            raise HTTPException(status_code=403, detail="INVALID_PROXY_SECRET")
+
     with db_conn(settings.database_url, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
             """

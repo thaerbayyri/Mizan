@@ -25,3 +25,15 @@ def claim(
     key = f"{IDEMPOTENCY_KEY_PREFIX}{payment_id}"
     result = redis_client.set(key, "1", nx=True, ex=ttl_seconds)
     return bool(result)
+
+
+def is_claimed(payment_id: str, redis_client: Any) -> bool:
+    """Return ``True`` if *payment_id* has already been claimed for signing."""
+    key = f"{IDEMPOTENCY_KEY_PREFIX}{payment_id}"
+    return bool(redis_client.exists(key))
+
+
+def release(payment_id: str, redis_client: Any) -> None:
+    """Release an idempotency claim (used on pre-dispatch internal failure)."""
+    key = f"{IDEMPOTENCY_KEY_PREFIX}{payment_id}"
+    redis_client.delete(key)

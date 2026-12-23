@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from collections.abc import Callable
 
 from bank.common.contracts import AnomalyResult, AuthorizeRequest, Event
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 ScorerFn = Callable[[AuthorizeRequest, list[Event]], AnomalyResult]
 
+_LOCK = threading.RLock()
 MODEL_DEGRADED: bool = False
 _ACTIVE_SCORER: ScorerFn = stub.score
 _ACTIVE_BACKEND: str = "stub"
@@ -31,6 +33,7 @@ def _load_backend(backend: str | None = None) -> tuple[ScorerFn, str, bool]:
         try:
             from guard.anomaly import combined
 
+            combined.load_models()
             return combined.score, "combined", False
         except Exception:
             logger.exception(
@@ -47,9 +50,10 @@ def _load_backend(backend: str | None = None) -> tuple[ScorerFn, str, bool]:
 def reload_backend(backend: str | None = None) -> str:
     """Reload the active anomaly backend and update ``MODEL_DEGRADED``."""
     global _ACTIVE_SCORER, _ACTIVE_BACKEND, MODEL_DEGRADED, _INITIALIZED
-    _ACTIVE_SCORER, _ACTIVE_BACKEND, MODEL_DEGRADED = _load_backend(backend)
-    _INITIALIZED = True
-    return _ACTIVE_BACKEND
+    with _LOCK:
+        _ACTIVE_SCORER, _ACTIVE_BACKEND, MODEL_DEGRADED = _load_backend(backend)
+        _INITIALIZED = True
+        return _ACTIVE_BACKEND
 
 
 def score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult:
@@ -61,14 +65,15 @@ def score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult:
     """
     if not _INITIALIZED:
         reload_backend()
+    scorer = _ACTIVE_SCORER
     try:
-        return _ACTIVE_SCORER(req, history)
+        return scorer(req, history)
     except Exception:
         logger.exception("Anomaly scorer failed for payment_id=%s", req.payment_id)
         return AnomalyResult(
             score=1.0,
             is_anomalous=True,
-            top_factors=["تعذّر تقييم النموذج"],
+            top_factors=["Model evaluation failed"],
             model="error",
         )
 

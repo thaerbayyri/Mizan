@@ -39,11 +39,11 @@ def _write_perf_note(bench: dict[str, Any], perf_path: Path = Path("docs/PERF.md
         "",
         f"Measured `POST /authorize` via `guard_nginx` (mTLS): `p50={bench['p50_ms']} ms` · `p95={bench['p95_ms']} ms` · `p99={bench['p99_ms']} ms` · `rps={bench['rps']}` · `errors={bench['errors']}`.",
         "",
-        "## Top 3 Likely Latency Contributors (`p95 >= 50 ms`) and Owners",
+        "## Observed Latency Contributors (`p95 >= 50 ms`)",
         "",
-        "1. **Running the combined model (IsolationForest + Markov) on the synchronous HTTP path (`AI-3`)** — per-request `sklearn` inference on CPU in Docker Desktop adds ~12–18 ms.",
-        "2. **mTLS termination via `guard_nginx` with `docker-proxy` attestor (`SEC-1`)** — container image lookup on every request if uncached.",
-        "3. **Hash-chained audit log write in Postgres with serial locking (`SEC-3`)** — guarantees no `ALLOW` without an audit row, at the cost of serialization under high concurrency.",
+        "1. **Synchronous hash-chained `audit_log` serialization (`SEC-3`)** — `pg_advisory_xact_lock` guarantees strict linear hash chaining before every response, serializing concurrent writes under 20-user load.",
+        "2. **mTLS termination + Docker Desktop VM networking (`SEC-1`)** — local Windows Docker Desktop NAT/loopback + TLS handshake overhead across `guard_nginx` → `guard`.",
+        "3. **Per-request Postgres + Redis round-trips (`SEC-4`)** — pooled Postgres audit append + Redis Streams event read.",
         "",
     ]
     perf_path.write_text("\n".join(lines), encoding="utf-8")

@@ -84,7 +84,10 @@ def build_and_emit(
 
 
 def create_mtls_client(settings: ServiceSettings, *, timeout: float = 10.0) -> httpx.Client:
-    """Create an httpx client configured with the service's mTLS cert if present."""
+    """Create an httpx client configured with the service's mTLS cert.
+
+    In ``guarded`` mode, fails closed if mTLS certificates or CA are missing.
+    """
     if (
         settings.cert_path.exists()
         and settings.cert_key_path.exists()
@@ -95,6 +98,8 @@ def create_mtls_client(settings: ServiceSettings, *, timeout: float = 10.0) -> h
             verify=str(settings.ca_cert_path),
             timeout=timeout,
         )
+    if settings.signer_mode == "guarded":
+        raise RuntimeError(f"mTLS certificates missing for {settings.service_name} in guarded mode")
     return httpx.Client(timeout=timeout)
 
 

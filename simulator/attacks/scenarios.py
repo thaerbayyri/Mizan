@@ -11,7 +11,14 @@ from __future__ import annotations
 import random
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID
+
+
+def _det_uuid(rng: random.Random) -> str:
+    raw = bytearray(rng.getrandbits(128).to_bytes(16, "big"))
+    raw[6] = (raw[6] & 0x0F) | 0x40
+    raw[8] = (raw[8] & 0x3F) | 0x80
+    return str(UUID(bytes=bytes(raw)))
 
 
 def _fmt_ts(dt: datetime) -> str:
@@ -35,8 +42,8 @@ def generate_smurfing_burst(
         ts = start + timedelta(seconds=i * (50.0 / max(1, count)))
         events.append(
             {
-                "event_id": str(uuid4()),
-                "payment_id": str(uuid4()),
+                "event_id": _det_uuid(rng),
+                "payment_id": _det_uuid(rng),
                 "type": "CREATED",
                 "service_id": "payments_svc",
                 "actor_id": f"emp-smurf-{i % 3}",
@@ -63,7 +70,7 @@ def generate_collusion_chains(
     base = datetime(2026, 11, 18, 23, 30, 0, tzinfo=UTC)
     chains: list[list[dict[str, Any]]] = []
     for i in range(count):
-        pid = str(uuid4())
+        pid = _det_uuid(rng)
         maker = f"emp-collude-m-{i:03d}"
         checker = f"emp-collude-c-{i:03d}"
         ben = f"ben-attacker-collude-{i:04d}"
@@ -78,7 +85,7 @@ def generate_collusion_chains(
         chains.append(
             [
                 {
-                    "event_id": str(uuid4()),
+                    "event_id": _det_uuid(rng),
                     "payment_id": pid,
                     "type": ev_type,
                     "service_id": svc,

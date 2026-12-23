@@ -11,11 +11,37 @@ workflows:
     emitters: {CREATED: payroll_svc, VALIDATED: payroll_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
     maker_checker: true
     dual_approval_above_jod: 200000
+    max_seconds_between_steps: 3600
     max_seconds_limit_to_sign: 600
+  grant_permission:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+  change_limit:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+  add_beneficiary_bulk:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
 
 services:
-  payments_svc: {allowed_ops: [outgoing_transfer], channels: [swift, rtgs, cliq]}
-  payroll_svc:  {allowed_ops: [salary_batch], channels: [payroll]}
+  payments_svc:
+    allowed_ops: [outgoing_transfer, grant_permission, change_limit, add_beneficiary_bulk]
+    channels: [swift, rtgs, cliq]
+  payroll_svc:
+    allowed_ops: [salary_batch]
+    channels: [payroll]
 
 circuit_breaker:
   windows_seconds: [60, 600]

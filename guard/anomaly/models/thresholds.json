@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generated_at": "2026-12-22T21:06:56Z",
+  "generated_at": "2026-12-22T23:05:55Z",
   "calibration_day": 13,
-  "target_hold_rate": 0.004,
+  "target_hold_rate": 0.003,
   "w_markov": 0.6,
   "w_iforest": 0.4,
-  "markov_threshold": 0.995,
-  "iforest_threshold": 1.0,
-  "combined_threshold": 0.9895,
-  "calibration_chains": 161
+  "markov_threshold": 0.9985,
+  "iforest_threshold": 0.95,
+  "combined_threshold": 0.95,
+  "calibration_chains": 8040
 }

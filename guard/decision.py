@@ -39,6 +39,7 @@ class DecisionContext:
     beneficiary_id: str | None = None
     now: datetime | None = None
     skip_image_check: bool | None = None
+    history: Any = None
 
 
 @dataclass
@@ -109,8 +110,11 @@ def authorize(
     reason_codes: list[str] = []
     risk_score = 0.0
 
+    claimed_idempotency = False
+    audited_allow = False
+
     try:
-        # 1. Provenance (mTLS CN + pinned image ID + allowed op)
+        # 1. Provenance (mTLS CN + pinned image ID + allowed op + channel)
         prov = provenance.trusted(
             ctx.cn,
             ctx.ip,
@@ -118,6 +122,7 @@ def authorize(
             deps.policy,
             deps.image_lock,
             deps.attestor,
+            channel=req.channel,
             skip_image_check=ctx.skip_image_check,
         )
         if not prov.ok:
@@ -131,8 +136,8 @@ def authorize(
                 decision = "BLOCK"
                 reason_codes = list(sm.reasons)
                 risk_score = 1.0
-            # 3. Idempotency (sign once)
-            elif deps.redis_client is not None and not idempotency.claim(
+            # 3. Idempotency pre-check (do not burn payment_id until ALLOW is reached)
+            elif deps.redis_client is not None and idempotency.is_claimed(
                 req.payment_id, deps.redis_client
             ):
                 decision = "BLOCK"
@@ -183,12 +188,21 @@ def authorize(
                     if hold_reasons:
                         decision = "HOLD"
                         reason_codes = hold_reasons
+                    elif deps.redis_client is not None and not idempotency.claim(
+                        req.payment_id, deps.redis_client
+                    ):
+                        decision = "BLOCK"
+                        reason_codes = ["DUPLICATE_SIGN_REQUEST"]
+                        risk_score = 0.9
                     else:
+                        claimed_idempotency = deps.redis_client is not None
                         decision = "ALLOW"
                         reason_codes = []
 
         # Persist to append-only hash-chained audit log BEFORE returning / forwarding.
         _safe_audit(deps, decision, req, reason_codes, ctx, risk_score)
+        if decision == "ALLOW":
+            audited_allow = True
 
         if decision == "HOLD" and deps.review_enqueue is not None:
             deps.review_enqueue(req, ctx, reason_codes, risk_score)
@@ -198,15 +212,23 @@ def authorize(
 
     except Exception:
         logger.exception("guard internal error payment_id=%s", req.payment_id)
+        if claimed_idempotency and not audited_allow and deps.redis_client is not None:
+            try:
+                idempotency.release(req.payment_id, deps.redis_client)
+            except Exception:  # noqa: BLE001
+                logger.warning("failed to release idempotency key for %s", req.payment_id)
         decision = "BLOCK"
         reason_codes = ["GUARD_ERROR"]
         risk_score = 1.0
-        try:
-            _safe_audit(deps, decision, req, reason_codes, ctx, risk_score)
-        except Exception:  # noqa: BLE001
-            logger.critical(
-                "failed to write GUARD_ERROR audit row for payment_id=%s", req.payment_id
-            )
+        # If ALLOW was already audited before signer dispatch failed, do NOT write
+        # a contradictory BLOCK row (reconcile against signer/ledger instead).
+        if not audited_allow:
+            try:
+                _safe_audit(deps, decision, req, reason_codes, ctx, risk_score)
+            except Exception:  # noqa: BLE001
+                logger.critical(
+                    "failed to write GUARD_ERROR audit row for payment_id=%s", req.payment_id
+                )
 
     latency_ms = (time.perf_counter() - t0) * 1000.0
     logger.info(

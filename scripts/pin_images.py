@@ -39,9 +39,9 @@ def _docker_image_id(service: str) -> str | None:
         if image_id:
             return image_id
 
-    # Fallback to the shared bank image if container is not yet running.
+    # Fallback to the service's own built image tag if container is not yet running.
     insp = subprocess.run(
-        ["docker", "image", "inspect", "--format", "{{.Id}}", "flowguard/bank:dev"],
+        ["docker", "image", "inspect", "--format", "{{.Id}}", f"flowguard/{service}:dev"],
         capture_output=True,
         text=True,
         check=False,

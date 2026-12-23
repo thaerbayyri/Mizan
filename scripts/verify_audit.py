@@ -1,6 +1,6 @@
 """CLI verifier for the PostgreSQL hash-chained audit_log. Owner: SEC-3.
 
-Exits 0 on intact chain, 1 on any tamper/deletion/reordering.
+Exits 0 on intact chain, 1 on any tamper/deletion/reordering/truncation.
 """
 
 from __future__ import annotations
@@ -24,17 +24,32 @@ def _default_db_url() -> str:
     env_url = os.getenv("DATABASE_URL")
     if env_url:
         return env_url
+    password = os.getenv("POSTGRES_PASSWORD")
+    if not password:
+        return ""
     user = os.getenv("POSTGRES_USER", "flowguard")
-    password = os.getenv("POSTGRES_PASSWORD", "change-me-local-only")
     db = os.getenv("POSTGRES_DB", "flowguard")
     host = os.getenv("POSTGRES_HOST", "localhost")
     port = os.getenv("POSTGRES_PORT", "5432")
     return f"postgresql://{user}:{password}@{host}:{port}/{db}"
 
 
-def verify_database(database_url: str) -> tuple[bool, str]:
+def verify_database(
+    database_url: str,
+    *,
+    expected_min_id: int | None = None,
+    expected_head: str | None = None,
+) -> tuple[bool, str]:
+    if not database_url:
+        raise RuntimeError("DATABASE_URL or POSTGRES_PASSWORD must be configured")
     with (
-        psycopg.connect(database_url, autocommit=True, row_factory=dict_row) as conn,
+        psycopg.connect(
+            database_url,
+            autocommit=True,
+            row_factory=dict_row,
+            connect_timeout=3,
+            options="-c statement_timeout=3000",
+        ) as conn,
         conn.cursor() as cur,
     ):
         cur.execute(
@@ -45,15 +60,25 @@ def verify_database(database_url: str) -> tuple[bool, str]:
             """
         )
         rows = list(cur.fetchall())
-    return verify_rows(rows)
+    return verify_rows(rows, expected_min_id=expected_min_id, expected_head=expected_head)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Verify Flow Guard audit_log hash chain.")
     parser.add_argument("--database-url", default=_default_db_url())
+    parser.add_argument("--expected-min-id", type=int, default=None)
+    parser.add_argument("--expected-head", default=None)
     args = parser.parse_args()
 
-    ok, message = verify_database(args.database_url)
+    if not args.database_url:
+        print("ERROR: DATABASE_URL or POSTGRES_PASSWORD must be set", file=sys.stderr)
+        sys.exit(1)
+
+    ok, message = verify_database(
+        args.database_url,
+        expected_min_id=args.expected_min_id,
+        expected_head=args.expected_head,
+    )
     print(message)
     sys.exit(0 if ok else 1)
 

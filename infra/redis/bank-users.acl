@@ -1,0 +1,3 @@
+user default off
+user bank_svc on >bank-redis-local ~events:* +@read +@write -@dangerous +ping
+user guard_svc on >guard-redis-local ~events:* +@read +xadd +expire +ping

@@ -67,7 +67,7 @@ def process_batch(
     count: int = 100,
     block_ms: int = 1000,
 ) -> int:
-    """Read up to *count* messages from ``events:all``, insert them, and XACK."""
+    """Read up to *count* messages from ``events:all``, commit to Postgres, THEN XACK."""
     response: Any = client.xreadgroup(
         GROUP_NAME,
         CONSUMER_NAME,
@@ -80,29 +80,55 @@ def process_batch(
 
     inserted = 0
     for _stream, messages in response:
-        for msg_id, fields in messages:
-            raw = fields.get("data")
-            event = Event.model_validate_json(raw) if isinstance(raw, str) else Event(**fields)
-            insert_event(conn, event)
-            client.xack(EVENTS_ALL_STREAM, GROUP_NAME, msg_id)
-            inserted += 1
-        conn.commit()
+        ack_ids: list[str] = []
+        try:
+            for msg_id, fields in messages:
+                raw = fields.get("data")
+                event = Event.model_validate_json(raw) if isinstance(raw, str) else Event(**fields)
+                insert_event(conn, event)
+                ack_ids.append(msg_id)
+            # Commit durable DB rows BEFORE acknowledging Redis stream entries.
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        if ack_ids:
+            client.xack(EVENTS_ALL_STREAM, GROUP_NAME, *ack_ids)
+            inserted += len(ack_ids)
     return inserted
 
 
 def run_forever() -> None:
     redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
     db_url = _default_database_url()
+    if not db_url:
+        raise RuntimeError("DATABASE_URL or POSTGRES_PASSWORD must be configured for recorder")
     client = create_redis(redis_url)
     ensure_group(client)
 
-    with psycopg.connect(db_url) as conn:
-        while True:
-            try:
-                process_batch(client, conn)
-            except (redis.exceptions.RedisError, psycopg.Error, ValueError, OSError) as exc:
-                print(f"recorder error: {exc}", flush=True)
-                time.sleep(1.0)
+    conn: psycopg.Connection | None = None
+    while True:
+        try:
+            if conn is None or conn.closed:
+                conn = psycopg.connect(db_url, connect_timeout=3)
+            process_batch(client, conn)
+        except psycopg.OperationalError as exc:
+            print(f"recorder DB operational error (reconnecting): {exc}", flush=True)
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception as close_exc:  # noqa: BLE001
+                    print(f"recorder close error: {close_exc}", flush=True)
+                conn = None
+            time.sleep(1.0)
+        except (redis.exceptions.RedisError, psycopg.Error, ValueError, OSError) as exc:
+            print(f"recorder error: {exc}", flush=True)
+            if conn is not None and not conn.closed:
+                try:
+                    conn.rollback()
+                except Exception as rb_exc:  # noqa: BLE001
+                    print(f"recorder rollback error: {rb_exc}", flush=True)
+            time.sleep(1.0)
 
 
 if __name__ == "__main__":

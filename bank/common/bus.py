@@ -14,27 +14,35 @@ from bank.common.contracts import Event
 
 EVENTS_ALL_STREAM = "events:all"
 STREAM_MAXLEN = 1_000_000
+PAYMENT_STREAM_TTL_S = 7 * 86_400
 
 
 def payment_stream_key(payment_id: str) -> str:
     return f"events:{payment_id}"
 
 
-def create_redis(redis_url: str) -> redis.Redis:
+def create_redis(redis_url: str, *, socket_timeout: float = 2.0) -> redis.Redis:
     """Create a Redis client decoding responses as UTF-8 strings."""
-    return redis.Redis.from_url(redis_url, decode_responses=True)
+    return redis.Redis.from_url(
+        redis_url,
+        decode_responses=True,
+        socket_timeout=socket_timeout,
+        socket_connect_timeout=socket_timeout,
+    )
 
 
 def publish(client: redis.Redis, event: Event) -> str:
     """XADD *event* to ``events:{payment_id}`` and ``events:all``."""
     encoded = json.dumps(event.model_dump(mode="json"), ensure_ascii=False, separators=(",", ":"))
     fields = {"event_id": event.event_id, "payment_id": event.payment_id, "data": encoded}
+    stream_key = payment_stream_key(event.payment_id)
     entry_id = client.xadd(
-        payment_stream_key(event.payment_id),
+        stream_key,
         fields,
         maxlen=STREAM_MAXLEN,
         approximate=True,
     )
+    client.expire(stream_key, PAYMENT_STREAM_TTL_S)
     client.xadd(
         EVENTS_ALL_STREAM,
         fields,

@@ -30,20 +30,25 @@ def compute_hash(prev_hash: str, row_without_hash: dict[str, Any]) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-def verify_rows(rows: list[dict[str, Any]]) -> tuple[bool, str]:
+def verify_rows(
+    rows: list[dict[str, Any]],
+    *,
+    expected_min_id: int | None = None,
+    expected_head: str | None = None,
+) -> tuple[bool, str]:
     """Pure verifier for an ordered list of audit rows.
 
-    Detects modified fields, broken links, deleted rows (gaps in sequential ids),
-    and reordered rows.
+    Detects modified fields, broken links, deleted rows, reordered rows,
+    and optional tail truncation via *expected_min_id* / *expected_head*.
     """
     prev_hash = GENESIS_HASH
-    expected_id = 1
+    prev_id = 0
     for row in rows:
         row_id = int(row["id"])
-        if row_id != expected_id:
+        if row_id <= prev_id:
             return (
                 False,
-                f"BROKEN at id={row_id}: expected id={expected_id} (gap or reordering)",
+                f"BROKEN at id={row_id}: non-monotonic id (prev_id={prev_id})",
             )
         if str(row["prev_hash"]) != prev_hash:
             return (
@@ -62,7 +67,18 @@ def verify_rows(rows: list[dict[str, Any]]) -> tuple[bool, str]:
         if str(row["hash"]) != computed:
             return False, f"BROKEN at id={row_id}: expected {computed} got {row['hash']}"
         prev_hash = computed
-        expected_id += 1
+        prev_id = row_id
+
+    if expected_min_id is not None and prev_id < expected_min_id:
+        return (
+            False,
+            f"TRUNCATED: head id={prev_id} is below expected_min_id={expected_min_id}",
+        )
+    if expected_head is not None and prev_hash != expected_head:
+        return (
+            False,
+            f"HEAD_MISMATCH: expected head={expected_head} got {prev_hash}",
+        )
     return True, f"OK {len(rows)} rows, head={prev_hash}"
 
 
@@ -86,6 +102,7 @@ def append(
     request: dict[str, Any],
     *,
     ts: datetime | None = None,
+    commit: bool = True,
 ) -> dict[str, Any]:
     """Append a hash-chained row to ``audit_log`` under an advisory transaction lock."""
     event_ts = (ts or datetime.now(UTC)).astimezone(UTC)
@@ -132,5 +149,6 @@ def append(
         inserted = cur.fetchone()
         row_id = int(inserted["id"] if isinstance(inserted, dict) else inserted[0])
 
-    conn.commit()
+    if commit:
+        conn.commit()
     return {"id": row_id, **row_without_hash, "hash": row_hash}

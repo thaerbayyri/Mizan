@@ -17,13 +17,22 @@ def mint_allow_token(
     req: AuthorizeRequest,
     guard_private_key: Ed25519PrivateKey,
     *,
+    account_id: str | None = None,
+    beneficiary_id: str | None = None,
     ttl_seconds: float = TOKEN_TTL_SECONDS,
     now: float | None = None,
 ) -> str:
-    """Mint a signed ``ALLOW`` token bound to payment_id, amount_jod, and channel."""
+    """Mint a signed ``ALLOW`` token bound to payment, account, beneficiary, op, amount, and channel."""
     current = time.time() if now is None else now
+    resolved_account = account_id or req.account_id or ""
+    resolved_beneficiary = beneficiary_id or req.beneficiary_id or ""
+    if not resolved_account or not resolved_beneficiary:
+        raise ValueError("account_id and beneficiary_id are required to mint an ALLOW token")
     payload = {
         "payment_id": req.payment_id,
+        "account_id": resolved_account,
+        "beneficiary_id": resolved_beneficiary,
+        "op_type": req.op_type,
         "amount_jod": req.amount_jod,
         "channel": req.channel,
         "decision": "ALLOW",

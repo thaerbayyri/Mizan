@@ -34,8 +34,11 @@ def load_image_lock(path: str | Path = "guard/trusted_images.lock.json") -> dict
 def _image_check_disabled() -> bool:
     if os.getenv("PROVENANCE_IMAGE_CHECK", "on").lower() != "off":
         return False
-    if os.getenv("ENV", "development").lower() == "production":
-        raise RuntimeError("PROVENANCE_IMAGE_CHECK=off is forbidden when ENV=production")
+    env = os.getenv("ENV", "production").lower()
+    if env != "test":
+        raise RuntimeError(
+            f"PROVENANCE_IMAGE_CHECK=off is forbidden unless ENV=test (got ENV={env!r})"
+        )
     return True
 
 
@@ -47,9 +50,10 @@ def trusted(
     lock: Mapping[str, list[str]],
     attestor: Attestor | None,
     *,
+    channel: str | None = None,
     skip_image_check: bool | None = None,
 ) -> Result:
-    """Verify caller identity, container image digest, and allowed operation type.
+    """Verify caller identity, container image digest, allowed operation type, and channel.
 
     Returns ``Result(ok=True)`` only when all checks pass.
     """
@@ -71,6 +75,14 @@ def trusted(
                 reasons.append("UNTRUSTED_SOURCE")
 
     if op_type not in svc_policy.allowed_ops:
+        reasons.append("OP_NOT_ALLOWED")
+
+    if (
+        channel is not None
+        and svc_policy.channels
+        and channel not in svc_policy.channels
+        and "OP_NOT_ALLOWED" not in reasons
+    ):
         reasons.append("OP_NOT_ALLOWED")
 
     return Result(ok=len(reasons) == 0, reasons=reasons)

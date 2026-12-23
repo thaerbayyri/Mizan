@@ -1,0 +1,11 @@
+# Explicit opt-in override for legacy direct-signer baseline demonstrations ONLY.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.legacy.yml up -d
+services:
+  signer_gateway:
+    environment:
+      SIGNER_MODE: legacy
+    networks: [signer_internal, bank_net]
+    ports: ["127.0.0.1:8005:8000"]
+  dashboard:
+    environment:
+      SIGNER_MODE: legacy

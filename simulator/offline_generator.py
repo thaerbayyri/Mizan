@@ -383,7 +383,7 @@ def generate_dataset(
     *,
     days: int = 14,
     seed: int = 42,
-    start_date: str = "2026-11-01",
+    start_date: str = "2026-11-03",
     seed_dir: Path = REPO_ROOT / "data" / "seed",
     out_dir: Path = REPO_ROOT / "data" / "sim",
 ) -> dict[str, Any]:
@@ -433,7 +433,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate simulated bank event logs (Parquet).")
     parser.add_argument("--days", type=int, default=14)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--start", type=str, default="2026-11-01")
+    parser.add_argument("--start", type=str, default="2026-11-03")
     parser.add_argument("--seed-dir", type=Path, default=REPO_ROOT / "data" / "seed")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data" / "sim")
     args = parser.parse_args()

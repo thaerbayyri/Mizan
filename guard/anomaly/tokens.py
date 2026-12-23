@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from bank.common.contracts import Event
-from simulator.common import to_amman
+from guard.anomaly.tz import to_amman
 
 UNKNOWN_TOKEN = "<UNK>"
 

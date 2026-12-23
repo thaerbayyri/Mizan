@@ -12,33 +12,34 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from guard.anomaly.manifest import update_manifest, verify_artifact
 from guard.anomaly.tokens import UNKNOWN_TOKEN
 
-# Exact Arabic translations for common rare transitions (no raw tokens exposed).
-_ARABIC_PAIR_MAP: dict[tuple[str, str], str] = {
-    ("APPROVED", "pair=new"): "موافقة من زوج موظفين لم يعملا معاً من قبل",
-    ("CREATED", "ben=new"): "تحويل إلى مستفيد جديد لم يظهر في السجل السابق",
+# Exact English descriptions for common rare transitions (no raw tokens exposed).
+_PAIR_MAP: dict[tuple[str, str], str] = {
+    ("APPROVED", "pair=new"): "Approval by a staff pair who have not worked together before",
+    ("CREATED", "ben=new"): "Transfer to a new beneficiary not seen in prior history",
 }
 
 
 def _translate_transition(prev_tok: str, next_tok: str) -> str:
-    """Translate a (prev_tok, next_tok) transition into a readable Arabic phrase."""
+    """Translate a (prev_tok, next_tok) transition into a readable English phrase."""
     if "h=night" in prev_tok and next_tok == "pair=new":
-        return "موافقة ليلية من زوج موظفين لم يعملا معاً من قبل"
+        return "Nighttime approval by a staff pair who have not worked together before"
     if "h=night" in next_tok:
-        return "خطوة عملية نُفِّذت في ساعات الليل غير المعتادة"
+        return "Operation step executed during unusual nighttime hours"
     if "h=evening" in next_tok:
-        return "خطوة عملية نُفِّذت خارج ساعات العمل الرسمية"
+        return "Operation step executed outside official business hours"
     prev_type = prev_tok.split("|", 1)[0]
-    if (prev_type, next_tok) in _ARABIC_PAIR_MAP:
-        return _ARABIC_PAIR_MAP[(prev_type, next_tok)]
+    if (prev_type, next_tok) in _PAIR_MAP:
+        return _PAIR_MAP[(prev_type, next_tok)]
     if next_tok == "pair=new":
-        return "موافقة من زوج موظفين غير معتاد"
+        return "Approval by an unusual staff pair"
     if next_tok == "ben=new":
-        return "تحويل إلى مستفيد جديد غير مألوف"
+        return "Transfer to an unfamiliar new beneficiary"
     if next_tok == UNKNOWN_TOKEN or prev_tok == UNKNOWN_TOKEN:
-        return "نمط تسلسل غير مرئي في بيانات التدريب"
-    return "تسلسل عمليات غير مألوف مقارنة بالسلوك التاريخي"
+        return "Sequence pattern unseen in training data"
+    return "Unusual operation sequence compared to historical behavior"
 
 
 class MarkovModel:
@@ -111,7 +112,7 @@ class MarkovModel:
         return total_nll / n_trans
 
     def score(self, tokens: list[str], *, service_id: str | None = None) -> tuple[float, list[str]]:
-        """Return ``(percentile_rank_0_to_1, top_2_arabic_factors)``."""
+        """Return ``(percentile_rank_0_to_1, top_2_factors)``."""
         if len(tokens) < 2:
             return 0.0, []
         svc = service_id or self._service_from_tokens(tokens)
@@ -141,10 +142,13 @@ class MarkovModel:
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(self, out)
+        update_manifest(out.parent, out)
 
     @classmethod
     def load(cls, path: str | Path) -> MarkovModel:
-        model = joblib.load(Path(path))
+        p = Path(path)
+        verify_artifact(p)
+        model = joblib.load(p)
         if not isinstance(model, cls):
             raise TypeError(f"Expected MarkovModel at {path}")
         return model

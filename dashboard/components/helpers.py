@@ -4,40 +4,99 @@ from __future__ import annotations
 
 import json
 import os
-import random
-from datetime import UTC, datetime
+import ssl
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 import psycopg
 from psycopg.rows import dict_row
 
+try:
+    _AMMAN_TZ: ZoneInfo | timezone = ZoneInfo("Asia/Amman")
+except ZoneInfoNotFoundError:  # pragma: no cover
+    _AMMAN_TZ = timezone(timedelta(hours=3))
+
+MIN_JOD = Decimal("0.001")
+
 
 def format_jod(value: str | float | Decimal) -> str:
-    """Format a monetary amount as JOD with thousands separators."""
+    """Format a finite monetary amount as JOD with thousands separators."""
     try:
         dec = Decimal(str(value))
     except (InvalidOperation, ValueError, ArithmeticError):
+        return "0.000 JOD"
+    if not dec.is_finite():
         return "0.000 JOD"
     return f"{dec:,.3f} JOD"
 
 
 def parse_amount_jod(raw: str) -> Decimal | None:
-    """Parse a positive JOD amount string, returning None if invalid."""
+    """Parse a positive JOD amount string (>= 0.001 JOD), returning None if invalid."""
     try:
         dec = Decimal(raw.strip())
     except (InvalidOperation, ValueError, ArithmeticError):
         return None
-    if not dec.is_finite() or dec <= 0:
+    if not dec.is_finite() or dec < MIN_JOD:
         return None
     return dec
 
 
+def sanitize_url(url: str, fallback: str = "#") -> str:
+    """Allow only http/https URLs to prevent javascript:/data: XSS injection."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme in {"http", "https"} and parsed.netloc:
+        return url.strip()
+    return fallback
+
+
+def format_amman_ts(raw_ts: Any) -> str:
+    """Format an ISO timestamp or datetime into Asia/Amman local time."""
+    if not raw_ts:
+        return "—"
+    try:
+        dt = raw_ts if isinstance(raw_ts, datetime) else datetime.fromisoformat(str(raw_ts))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=UTC)
+        return dt.astimezone(_AMMAN_TZ).strftime("%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return str(raw_ts)
+
+
 def _guard_base_url() -> str:
-    return os.getenv("GUARD_BASE_URL", "http://guard:8000").rstrip("/")
+    return (
+        os.getenv("GUARD_API_URL") or os.getenv("GUARD_BASE_URL") or "https://guard_nginx:8443"
+    ).rstrip("/")
+
+
+def _admin_headers() -> dict[str, str]:
+    token = os.getenv("GUARD_ADMIN_TOKEN", "")
+    return {"X-Admin-Token": token} if token else {}
+
+
+def _mtls_client(*, timeout: float = 3.0) -> httpx.Client:
+    ca = Path(os.getenv("CA_CERT_PATH", "/run/secrets/ca.crt"))
+    crt = Path(os.getenv("DASHBOARD_CERT_PATH", "/run/secrets/dashboard.crt"))
+    key = Path(os.getenv("DASHBOARD_KEY_PATH", "/run/secrets/dashboard.key"))
+    if ca.is_file() and crt.is_file() and key.is_file():
+        ctx = ssl.create_default_context(cafile=str(ca))
+        ctx.load_cert_chain(certfile=str(crt), keyfile=str(key))
+        return httpx.Client(verify=ctx, timeout=timeout, headers=_admin_headers())
+    return httpx.Client(timeout=timeout, headers=_admin_headers())
+
+
+def _extract_error_detail(resp: httpx.Response) -> str:
+    try:
+        body = resp.json()
+        if isinstance(body, dict) and "detail" in body:
+            return str(body["detail"])
+    except ValueError:
+        pass
+    return f"HTTP {resp.status_code}"
 
 
 def _database_url() -> str | None:
@@ -47,7 +106,7 @@ def _database_url() -> str | None:
     password = os.getenv("POSTGRES_PASSWORD")
     if not password:
         return None
-    user = os.getenv("POSTGRES_USER", "flowguard")
+    user = os.getenv("POSTGRES_USER", "dashboard_ro")
     db = os.getenv("POSTGRES_DB", "flowguard")
     host = os.getenv("POSTGRES_HOST", "postgres")
     port = os.getenv("POSTGRES_PORT", "5432")
@@ -74,97 +133,121 @@ def load_baseline_summary(path: Path = Path("results/baseline.json")) -> dict[st
     return load_json_artifact(path)
 
 
-def fetch_signer_stats() -> dict[str, Any]:
-    url = os.getenv("SIGNER_STATS_URL", "http://signer_gateway:8000/stats")
+def load_bench_summary(path: Path = Path("results/bench.json")) -> dict[str, Any]:
+    return load_json_artifact(path)
+
+
+def fetch_signer_stats() -> tuple[dict[str, Any] | None, str | None]:
+    url = os.getenv("SIGNER_STATS_URL", "https://signer_nginx:8443/stats")
     try:
-        with httpx.Client(timeout=2.0) as client:
+        with _mtls_client(timeout=2.5) as client:
             resp = client.get(url)
             if resp.status_code == 200:
                 data = resp.json()
                 if isinstance(data, dict):
-                    return data
-    except (httpx.HTTPError, ValueError):
-        pass
-    return {"settled_count": 0, "total_settled_jod": "0.000", "loss_jod": "0.000"}
+                    return data, None
+            return None, f"Signer stats unavailable ({_extract_error_detail(resp)})"
+    except (httpx.HTTPError, ValueError, OSError) as exc:
+        return None, f"Signer stats unreachable: {exc}"
 
 
-def fetch_decisions(limit: int = 100) -> list[dict[str, Any]]:
+def fetch_decisions(limit: int = 100) -> tuple[list[dict[str, Any]], str | None]:
     url = os.getenv("GUARD_DECISIONS_URL", f"{_guard_base_url()}/decisions")
     try:
-        with httpx.Client(timeout=2.0) as client:
+        with _mtls_client(timeout=2.5) as client:
             resp = client.get(url, params={"limit": limit})
             if resp.status_code == 200:
                 data = resp.json()
                 if isinstance(data, list):
-                    return data
-    except (httpx.HTTPError, ValueError):
-        return []
-    return []
+                    return data, None
+            return [], f"Guard decisions unavailable ({_extract_error_detail(resp)})"
+    except (httpx.HTTPError, ValueError, OSError) as exc:
+        return [], f"Guard decisions unreachable: {exc}"
 
 
-def fetch_breaker_state() -> dict[str, Any]:
+def fetch_breaker_state() -> tuple[dict[str, Any] | None, str | None]:
     try:
-        with httpx.Client(timeout=2.0) as client:
+        with _mtls_client(timeout=2.5) as client:
             resp = client.get(f"{_guard_base_url()}/breaker")
             if resp.status_code == 200:
                 data = resp.json()
                 if isinstance(data, dict):
-                    return data
-    except (httpx.HTTPError, ValueError):
-        return {}
-    return {}
+                    return data, None
+            return None, f"Circuit breaker unavailable ({_extract_error_detail(resp)})"
+    except (httpx.HTTPError, ValueError, OSError) as exc:
+        return None, f"Circuit breaker unreachable: {exc}"
 
 
 def reset_breaker(operator_id: str, scope: str = "global") -> tuple[bool, str]:
     """Call POST /breaker/reset with the exact contract expected by guard/api_review.py."""
     payload = {"operator_id": operator_id.strip(), "scope": scope or "global"}
     try:
-        with httpx.Client(timeout=3.0) as client:
+        with _mtls_client(timeout=3.0) as client:
             resp = client.post(f"{_guard_base_url()}/breaker/reset", json=payload)
-            return resp.status_code == 200, resp.text
-    except (httpx.HTTPError, ValueError) as exc:
+            if resp.status_code == 200:
+                data = resp.json()
+                return (
+                    True,
+                    f"Status: {data.get('status', 'ok')} (scope: {data.get('scope', scope)})",
+                )
+            return False, _extract_error_detail(resp)
+    except (httpx.HTTPError, ValueError, OSError) as exc:
         return False, str(exc)
 
 
-def fetch_review_queue() -> list[dict[str, Any]]:
+def fetch_review_queue() -> tuple[list[dict[str, Any]], str | None]:
     try:
-        with httpx.Client(timeout=2.0) as client:
+        with _mtls_client(timeout=2.5) as client:
             resp = client.get(f"{_guard_base_url()}/review")
             if resp.status_code == 200:
                 data = resp.json()
                 if isinstance(data, list):
-                    return data
-    except (httpx.HTTPError, ValueError):
-        return []
-    return []
+                    return data, None
+            return [], f"Review queue unavailable ({_extract_error_detail(resp)})"
+    except (httpx.HTTPError, ValueError, OSError) as exc:
+        return [], f"Review queue unreachable: {exc}"
 
 
 def submit_review_action(
     review_id: int,
     action: str,
     reviewer_id: str,
-    reviewer_role: str = "reviewer",
 ) -> tuple[bool, str]:
     """Call POST /review/{review_id} matching ReviewActionBody in guard/api_review.py."""
     payload = {
         "reviewer_id": reviewer_id.strip(),
-        "reviewer_role": reviewer_role,
         "action": action,
     }
     try:
-        with httpx.Client(timeout=3.0) as client:
+        with _mtls_client(timeout=3.0) as client:
             resp = client.post(f"{_guard_base_url()}/review/{review_id}", json=payload)
-            return resp.status_code == 200, resp.text
-    except (httpx.HTTPError, ValueError) as exc:
+            if resp.status_code == 200:
+                data = resp.json()
+                status = str(data.get("status", "updated"))
+                approvals = data.get("approvals")
+                required = data.get("required_approvals")
+                if status == "pending" and approvals is not None and required is not None:
+                    return True, f"Approval recorded ({approvals}/{required} reviewers)"
+                return True, f"Review item {status}"
+            return False, _extract_error_detail(resp)
+    except (httpx.HTTPError, ValueError, OSError) as exc:
         return False, str(exc)
 
 
-def fetch_audit_summary() -> dict[str, Any]:
+def fetch_audit_summary() -> tuple[dict[str, Any] | None, str | None]:
     dsn = _database_url()
     if not dsn:
-        return {"count": 0, "head_hash": "—"}
+        return None, "Database credentials not configured"
     try:
-        with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        with (
+            psycopg.connect(
+                dsn,
+                autocommit=True,
+                connect_timeout=3,
+                options="-c statement_timeout=3000",
+            ) as conn,
+            conn.cursor() as cur,
+        ):
             cur.execute("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM audit_log")
             count, max_id = cur.fetchone() or (0, 0)
             head_hash = "—"
@@ -173,15 +256,15 @@ def fetch_audit_summary() -> dict[str, Any]:
                 row = cur.fetchone()
                 if row:
                     head_hash = str(row[0])
-            return {"count": int(count), "head_hash": head_hash}
-    except (psycopg.Error, OSError, ValueError, RuntimeError):
-        return {"count": 0, "head_hash": "—"}
+            return {"count": int(count), "head_hash": head_hash}, None
+    except (psycopg.Error, OSError, ValueError, RuntimeError) as exc:
+        return None, f"Audit database unreachable: {exc}"
 
 
 def verify_audit_chain() -> tuple[bool, str]:
     dsn = _database_url()
     if not dsn:
-        return False, "Database credentials are not configured (set POSTGRES_PASSWORD)."
+        return False, "Database credentials are not configured."
     try:
         from scripts.verify_audit import verify_database
 
@@ -190,14 +273,20 @@ def verify_audit_chain() -> tuple[bool, str]:
         return False, str(exc)
 
 
-def fetch_recent_ledger(limit: int = 50) -> list[dict[str, Any]]:
-    """Fallback read-only query against ``ledger`` when guard decisions are empty."""
+def fetch_recent_ledger(limit: int = 50) -> tuple[list[dict[str, Any]], str | None]:
+    """Fallback read-only query against settled ledger when guard decisions are empty."""
     dsn = _database_url()
     if not dsn:
-        return []
+        return [], "Database credentials not configured"
     try:
         with (
-            psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as conn,
+            psycopg.connect(
+                dsn,
+                autocommit=True,
+                row_factory=dict_row,
+                connect_timeout=3,
+                options="-c statement_timeout=3000",
+            ) as conn,
             conn.cursor() as cur,
         ):
             cur.execute(
@@ -210,112 +299,10 @@ def fetch_recent_ledger(limit: int = 50) -> list[dict[str, Any]]:
                 """,
                 (limit,),
             )
-            return list(cur.fetchall())
-    except (psycopg.Error, OSError, ValueError, RuntimeError):
-        return []
+            return list(cur.fetchall()), None
+    except (psycopg.Error, OSError, ValueError, RuntimeError) as exc:
+        return [], f"Ledger query failed: {exc}"
 
 
-def _rogue_base_url() -> str:
-    return os.getenv("ROGUE_URL", "http://rogue:8000").rstrip("/")
-
-
-def fetch_rogue_health() -> dict[str, Any]:
-    """Check whether the untrusted ``rogue`` attacker container is reachable."""
-    try:
-        with httpx.Client(timeout=2.0) as client:
-            resp = client.get(f"{_rogue_base_url()}/health")
-            if resp.status_code == 200:
-                data = resp.json()
-                return {"online": True, "detail": data.get("service", "rogue")}
-    except (httpx.HTTPError, ValueError):
-        return {"online": False, "detail": "unreachable"}
-    return {"online": False, "detail": "unhealthy"}
-
-
-def launch_rogue_attack(
-    *,
-    target: str = "guard",
-    count: int = 1,
-    channel: str = "swift",
-    amount_jod: str = "75000.000",
-    seed: int = 42,
-    op_type: str = "outgoing_transfer",
-    replay_payment_id: str | None = None,
-) -> list[dict[str, Any]]:
-    """Dispatch unauthorized signing attempts via the ``rogue`` container."""
-    parsed_amt = parse_amount_jod(amount_jod)
-    if parsed_amt is None:
-        return [
-            {
-                "ts": datetime.now(UTC).strftime("%H:%M:%S.%f")[:-3],
-                "payment_id": "invalid",
-                "target": target,
-                "channel": channel,
-                "amount_jod": "0.000",
-                "http_status": 0,
-                "decision": "ERROR",
-                "reason": "Invalid amount_jod: must be a positive decimal",
-            }
-        ]
-    normalized_amt = f"{parsed_amt:.3f}"
-    capped_count = max(1, min(int(count), 20))
-    rng = random.Random(seed)
-    results: list[dict[str, Any]] = []
-    attack_url = f"{_rogue_base_url()}/attack"
-
-    with httpx.Client(timeout=5.0) as client:
-        for _ in range(capped_count):
-            pid = replay_payment_id or str(uuid4())
-            acct = f"acc-{rng.randint(1, 50):04d}"
-            ben = f"ben-attacker-{rng.randint(1, 20):02d}"
-            payload: dict[str, Any] = {
-                "payment_id": pid,
-                "op_type": op_type,
-                "channel": channel,
-                "amount_jod": normalized_amt,
-                "service_id": "payments_svc",
-                "account_id": acct,
-                "beneficiary_id": ben,
-            }
-            ts = datetime.now(UTC).strftime("%H:%M:%S.%f")[:-3]
-            try:
-                resp = client.post(attack_url, json={"target": target, "payload": payload})
-                if resp.status_code == 200:
-                    data = resp.json()
-                    up_status = int(data.get("upstream_status", 0))
-                    body = data.get("response") or {}
-                    if isinstance(body, dict) and body.get("decision"):
-                        decision = str(body["decision"])
-                        reasons = [
-                            str(r)
-                            for r in (body.get("reasons_en") or body.get("reason_codes") or [])
-                        ]
-                    elif up_status == 200:
-                        decision = "SIGNED"
-                        reasons = ["Accepted without approval chain"]
-                    else:
-                        decision = "REJECTED"
-                        detail = body.get("detail") if isinstance(body, dict) else str(body)
-                        reasons = [str(detail or f"HTTP {up_status}")]
-                else:
-                    up_status = resp.status_code
-                    decision = "ERROR"
-                    reasons = [resp.text[:120]]
-            except (httpx.HTTPError, OSError, ValueError) as exc:
-                up_status = 0
-                decision = "ERROR"
-                reasons = [str(exc)[:120]]
-
-            results.append(
-                {
-                    "ts": ts,
-                    "payment_id": pid,
-                    "target": target,
-                    "channel": channel,
-                    "amount_jod": normalized_amt,
-                    "http_status": up_status,
-                    "decision": decision,
-                    "reason": "; ".join(reasons) if reasons else "—",
-                }
-            )
-    return results
+# Re-export rogue helpers for backward compatibility with existing imports.
+from dashboard.components.rogue_client import fetch_rogue_health, launch_rogue_attack  # noqa: F401

@@ -10,13 +10,16 @@ On any error, timeout, or missing container, returns ``None`` (fail-closed).
 from __future__ import annotations
 
 import os
+import re
+import threading
 import time
 from typing import Any
 
 import httpx
 
 DEFAULT_DOCKER_HOST = "http://docker-proxy:2375"
-DEFAULT_CACHE_TTL_S = 10.0
+DEFAULT_CACHE_TTL_S = 5.0
+_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 def _normalize_docker_url(docker_host: str) -> str:
@@ -26,7 +29,11 @@ def _normalize_docker_url(docker_host: str) -> str:
 
 
 class DockerAttestor:
-    """Resolves a client container IP to its Docker image ID with a short TTL cache."""
+    """Resolves a client container IP to its Docker image ID with a short TTL cache.
+
+    Uses a shared ``httpx.Client``, thread-safe refresh lock, and negative caching
+    so unknown/host IPs do not trigger thundering-herd calls to ``docker-proxy``.
+    """
 
     def __init__(
         self,
@@ -40,16 +47,19 @@ class DockerAttestor:
         self._base_url = _normalize_docker_url(raw_host)
         self._cache_ttl_s = cache_ttl_s
         self._timeout_s = timeout_s
-        self._client = client
+        self._owns_client = client is None
+        self._client = client if client is not None else httpx.Client(timeout=self._timeout_s)
+        self._lock = threading.Lock()
         self._cache: dict[str, tuple[float, str]] = {}
+        self._last_refresh: float = 0.0
+
+    def close(self) -> None:
+        if self._owns_client and self._client is not None:
+            self._client.close()
 
     def _fetch_containers(self) -> list[dict[str, Any]]:
         url = f"{self._base_url}/containers/json"
-        if self._client is not None:
-            resp = self._client.get(url, timeout=self._timeout_s)
-        else:
-            with httpx.Client(timeout=self._timeout_s) as client:
-                resp = client.get(url)
+        resp = self._client.get(url, timeout=self._timeout_s)
         resp.raise_for_status()
         data = resp.json()
         if not isinstance(data, list):
@@ -61,17 +71,23 @@ class DockerAttestor:
         new_cache: dict[str, tuple[float, str]] = {}
         expires_at = now + self._cache_ttl_s
         for container in containers:
-            image_id = str(container.get("ImageID") or container.get("Image") or "")
-            if not image_id:
+            image_id = str(container.get("ImageID") or "")
+            if not _DIGEST_RE.match(image_id):
                 continue
             networks = (container.get("NetworkSettings") or {}).get("Networks") or {}
-            for net_info in networks.values():
+            # Prefer bank_net IPs first (as guard_nginx sees callers on bank_net).
+            ordered_nets = sorted(
+                networks.items(),
+                key=lambda kv: (0 if "bank_net" in kv[0] else 1, kv[0]),
+            )
+            for _net_name, net_info in ordered_nets:
                 if not isinstance(net_info, dict):
                     continue
                 ip = net_info.get("IPAddress")
-                if ip:
+                if ip and str(ip) not in new_cache:
                     new_cache[str(ip)] = (expires_at, image_id)
         self._cache = new_cache
+        self._last_refresh = now
 
     def image_for_ip(self, ip: str) -> str | None:
         """Return the Docker image ID running at *ip*, or ``None`` (fail-closed)."""
@@ -81,11 +97,23 @@ class DockerAttestor:
         cached = self._cache.get(ip)
         if cached is not None and cached[0] > now:
             return cached[1]
-        try:
-            self._refresh_cache(now)
-        except (httpx.HTTPError, ValueError, OSError):
+        if self._last_refresh > 0.0 and (now - self._last_refresh) < self._cache_ttl_s:
+            # Negative cache hit: recent refresh did not contain this IP.
             return None
-        refreshed = self._cache.get(ip)
-        if refreshed is not None and refreshed[0] > now:
-            return refreshed[1]
-        return None
+        with self._lock:
+            now = time.monotonic()
+            cached = self._cache.get(ip)
+            if cached is not None and cached[0] > now:
+                return cached[1]
+            if self._last_refresh > 0.0 and (now - self._last_refresh) < self._cache_ttl_s:
+                return None
+            try:
+                self._refresh_cache(now)
+            except (httpx.HTTPError, ValueError, OSError):
+                # Record failed refresh attempt briefly to avoid tight retry storms.
+                self._last_refresh = now
+                return None
+            refreshed = self._cache.get(ip)
+            if refreshed is not None and refreshed[0] > now:
+                return refreshed[1]
+            return None

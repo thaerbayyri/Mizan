@@ -56,11 +56,11 @@ def check(
         if (
             history.beneficiary_id
             and history.beneficiary_id not in history.known_beneficiaries
-            and amount > Decimal(str(policy.sensitive_rules.new_beneficiary_large_jod))
+            and amount >= Decimal(str(policy.sensitive_rules.new_beneficiary_large_jod))
         ):
             codes.append("NEW_BENEFICIARY_LARGE")
 
-    if not _is_business_hours(current, policy) and amount > Decimal(
+    if not _is_business_hours(current, policy) and amount >= Decimal(
         str(policy.sensitive_rules.off_hours_large_jod)
     ):
         codes.append("OFF_HOURS_LARGE")
@@ -75,6 +75,13 @@ def check_for_decision(
     now: datetime,
 ) -> list[str]:
     """Adapter called by ``guard/decision.py``."""
-    history = HistorySnapshot(beneficiary_id=getattr(ctx, "beneficiary_id", None))
-    # Default safe check without failing if history store isn't populated yet.
+    history = getattr(ctx, "history", None)
+    if history is None:
+        history = HistorySnapshot(beneficiary_id=getattr(ctx, "beneficiary_id", None))
+    elif history.beneficiary_id is None and getattr(ctx, "beneficiary_id", None):
+        history = HistorySnapshot(
+            seen_ops_by_service=history.seen_ops_by_service,
+            known_beneficiaries=history.known_beneficiaries,
+            beneficiary_id=ctx.beneficiary_id,
+        )
     return check(req, history, policy, now=now)

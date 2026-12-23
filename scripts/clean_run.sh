@@ -22,13 +22,18 @@ if [ ! -x "$PY" ]; then
   PY="python3"
 fi
 
+run_step "offline-gen" "$PY" simulator/offline_generator.py --days 16 --seed 42
+run_step "train-markov" "$PY" -m guard.anomaly.train_markov --data data/sim
+run_step "train-iforest" "$PY" -m guard.anomaly.train_iforest --data data/sim
+run_step "baselines" "$PY" -m guard.anomaly.baselines --data data/sim
+run_step "calibrate" "$PY" -m guard.anomaly.train
 run_step "train-eval" "$PY" -m guard.anomaly.evaluate
-run_step "unit-tests" "$PY" -P -m pytest -m "not integration" --ignore=tests/unit/test_certs.py
+run_step "unit-tests" "$PY" -P -m pytest -m "not integration"
 run_step "scenarios" "$PY" scripts/run_all_scenarios.py
-if curl -kfsS https://localhost:8443/health >/dev/null 2>&1; then
+if curl -kfsS https://127.0.0.1:8443/health >/dev/null 2>&1; then
   run_step "redteam-live" "$PY" -P -m pytest tests/redteam -v
 else
-  echo "==> [SKIP] redteam-live (live stack not reachable at https://localhost:8443)"
+  echo "==> [SKIP] redteam-live (live stack not reachable at https://127.0.0.1:8443)"
   run_step "redteam-unit" "$PY" -P -m pytest tests/redteam -m "not integration" -v
 fi
 run_step "guarded-attack" "$PY" scripts/run_guarded.py --duration 5 --rate 10 --seed 42

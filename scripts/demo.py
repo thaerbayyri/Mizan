@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -20,18 +21,22 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 
-def build_demo_steps(dashboard_url: str = "http://localhost:8501") -> list[dict[str, str]]:
+def build_demo_steps(
+    dashboard_url: str = "http://localhost:8501",
+    attacker_url: str = "http://localhost:8502",
+) -> list[dict[str, str]]:
     """Return the 4 ordered steps for the 3-minute Flow Guard live demo."""
     return [
         {
             "id": "1",
-            "title": "Step 1 · Normal State & Open Monitoring Dashboard",
+            "title": "Step 1 · Normal State & Open Dual Dashboards",
             "script": (
                 "Welcome. This is the Flow Guard (Mizan) prototype. "
-                "Before you is the live monitoring dashboard at http://localhost:8501, "
-                "running completely locally with no internet dependency."
+                f"Before you are the Bank Managers Center at {dashboard_url} and "
+                f"the Attacker Console at {attacker_url}, running completely locally "
+                "with no internet dependency."
             ),
-            "action": f"open:{dashboard_url}",
+            "action": f"open:{dashboard_url},{attacker_url}",
         },
         {
             "id": "2",
@@ -57,7 +62,7 @@ def build_demo_steps(dashboard_url: str = "http://localhost:8501") -> list[dict[
             "title": "Step 4 · Verify Audit Log & Review Results",
             "script": (
                 "Finally, we verify the integrity of the hash-chained audit log and review the "
-                "12-scenario table and four headline metrics from the live run."
+                "12-scenario table, headline metrics, and disclosed targets from the live run."
             ),
             "action": "report",
         },
@@ -71,13 +76,21 @@ def _run_action(action: str, *, duration: float, rate: float, seed: int, dry_run
         return time.monotonic() - t0
 
     if action.startswith("open:"):
-        url = action.removeprefix("open:")
-        print(f"  -> Opening dashboard: {url}")
-        try:
-            webbrowser.open(url)
-        except OSError:
-            print(f"  (Open manually in browser: {url})")
+        urls = [u.strip() for u in action.removeprefix("open:").split(",") if u.strip()]
+        for url in urls:
+            print(f"  -> Opening dashboard: {url}")
+            try:
+                webbrowser.open(url)
+            except OSError:
+                print(f"  (Open manually in browser: {url})")
     elif action == "baseline":
+        mode = os.getenv("SIGNER_MODE", "guarded").lower()
+        if mode != "legacy":
+            print(
+                f"  [NOTE] SIGNER_MODE={mode!r}; legacy baseline requires SIGNER_MODE=legacy "
+                "(e.g. docker compose -f docker-compose.yml -f docker-compose.legacy.yml up -d)."
+            )
+            return time.monotonic() - t0
         cmd = [
             sys.executable,
             "scripts/run_baseline.py",
@@ -88,7 +101,7 @@ def _run_action(action: str, *, duration: float, rate: float, seed: int, dry_run
             "--seed",
             str(seed),
         ]
-        subprocess.run(cmd, check=False)
+        subprocess.run(cmd, check=True)
     elif action == "guarded":
         cmd = [
             sys.executable,
@@ -102,6 +115,12 @@ def _run_action(action: str, *, duration: float, rate: float, seed: int, dry_run
         ]
         subprocess.run(cmd, check=False)
     elif action == "report":
+        verify_script = Path("scripts/verify_audit.py")
+        if verify_script.is_file():
+            print("  -> Running audit hash-chain verification...")
+            res = subprocess.run([sys.executable, str(verify_script)], check=False)
+            if res.returncode != 0:
+                raise RuntimeError("verify_audit.py failed: audit log integrity check did not pass")
         metrics_path = Path("results/metrics.md")
         guarded_path = Path("results/guarded.json")
         if guarded_path.is_file():
@@ -123,10 +142,12 @@ def run_demo(
     duration: float = 5.0,
     rate: float = 10.0,
     seed: int = 42,
+    dashboard_url: str = "http://localhost:8501",
+    attacker_url: str = "http://localhost:8502",
     interactive: bool = True,
     dry_run: bool = False,
 ) -> list[dict[str, float | str]]:
-    steps = build_demo_steps()
+    steps = build_demo_steps(dashboard_url=dashboard_url, attacker_url=attacker_url)
     timings: list[dict[str, float | str]] = []
     print("=== Starting Live Demo: Flow Guard (Mizan) ===")
     try:
@@ -155,6 +176,8 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=5.0)
     parser.add_argument("--rate", type=float, default=10.0)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--dashboard-url", default="http://localhost:8501")
+    parser.add_argument("--attacker-url", default="http://localhost:8502")
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -163,6 +186,8 @@ def main() -> int:
         duration=args.duration,
         rate=args.rate,
         seed=args.seed,
+        dashboard_url=args.dashboard_url,
+        attacker_url=args.attacker_url,
         interactive=not args.non_interactive,
         dry_run=args.dry_run,
     )

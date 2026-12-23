@@ -49,6 +49,8 @@ def _check_chain_consistency(
             or ev.op_type != request.op_type
             or ev.beneficiary_id != first.beneficiary_id
             or ev.account_id != first.account_id
+            or (request.account_id and ev.account_id != request.account_id)
+            or (request.beneficiary_id and ev.beneficiary_id != request.beneficiary_id)
         ):
             _add_reason(reasons, "CHAIN_MISMATCH")
             return
@@ -101,9 +103,13 @@ def _check_order_and_completeness(
         last_rank = max(last_rank, cur_rank)
         seen_counts[ev.type] = seen_counts.get(ev.type, 0) + 1
 
+    max_approved = 2 if dual_required else 1
     for state in required_states:
         count = seen_counts.get(state, 0)
-        if count == 0 or state != "APPROVED" and count > 1:
+        if state == "APPROVED":
+            if count == 0 or count > max_approved:
+                _add_reason(reasons, "INCOMPLETE_CHAIN")
+        elif count != 1:
             _add_reason(reasons, "INCOMPLETE_CHAIN")
 
 
@@ -143,7 +149,8 @@ def _check_timeouts(
     limit_events = [_parse_ts(ev.ts) for ev in events if ev.type == "LIMIT_CHECKED"]
     if limit_events:
         last_limit = max(limit_events)
-        if (now_utc - last_limit).total_seconds() > max_limit_to_sign_s:
+        elapsed = (now_utc - last_limit).total_seconds()
+        if elapsed > max_limit_to_sign_s or elapsed < -5.0:
             _add_reason(reasons, "STEP_TIMEOUT")
 
 

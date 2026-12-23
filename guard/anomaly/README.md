@@ -19,7 +19,7 @@ if result.is_anomalous:
   AnomalyResult(
       score=1.0,
       is_anomalous=True,
-      top_factors=["تعذّر تقييم النموذج"],
+      top_factors=["Model evaluation failed"],
       model="error",
   )
   ```

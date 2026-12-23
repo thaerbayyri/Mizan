@@ -15,6 +15,8 @@ import pandas as pd
 from bank.common.contracts import AuthorizeRequest
 from guard.anomaly import combined
 from guard.anomaly.features import _compute_vector
+from guard.anomaly.train import _build_minute_vectors
+from guard.anomaly.tz import PRE_SIGN_EVENT_TYPES
 from simulator.attacks.scenarios import generate_collusion_chains, generate_smurfing_burst
 
 
@@ -24,25 +26,33 @@ def evaluate_all(
     report_path: Path = Path("results/ai_eval.md"),
 ) -> str:
     combined.load_models(models_dir)
+    feat_ctx = combined.get_feature_context()
 
-    # 1. Held-out day_14 normal traffic
-    df = pd.read_parquet(data_dir / "day_14.parquet").sort_values(["payment_id", "ts"])
+    # 1. Held-out day_14 normal traffic (pre-signing chains + CREATED 60 s windows)
+    raw_df = pd.read_parquet(data_dir / "day_14.parquet")
+    pre_df = raw_df[raw_df["type"].isin(PRE_SIGN_EVENT_TYPES)].sort_values(["payment_id", "ts"])
+    minute_vecs = _build_minute_vectors(raw_df, feat_ctx) if feat_ctx is not None else {}
+
     normal_flags: list[bool] = []
     latencies_ms: list[float] = []
-    for _pid, grp in df.groupby("payment_id", sort=False):
+    for _pid, grp in pre_df.groupby("payment_id", sort=False):
         events = grp.to_dict(orient="records")
         if not events:
             continue
         ns_events = [SimpleNamespace(**e) for e in events]
+        svc = str(events[0]["service_id"])
+        ref_ts = pd.to_datetime(events[0]["ts"], utc=True)
+        minute_epoch = int(ref_ts.timestamp() // 60) * 60
+        vec = minute_vecs.get((svc, minute_epoch))
         req = AuthorizeRequest(
             payment_id=str(events[0]["payment_id"]),
             op_type=str(events[0]["op_type"]),  # type: ignore[arg-type]
             channel=str(events[0]["channel"]),  # type: ignore[arg-type]
             amount_jod=str(events[0]["amount_jod"]),
-            service_id=str(events[0]["service_id"]),
+            service_id=svc,
         )
         t0 = time.perf_counter()
-        res = combined.score(req, ns_events)  # type: ignore[arg-type]
+        res = combined.score(req, ns_events, feature_vector=vec)  # type: ignore[arg-type]
         latencies_ms.append((time.perf_counter() - t0) * 1000.0)
         normal_flags.append(res.is_anomalous)
 
@@ -69,7 +79,9 @@ def evaluate_all(
 
     # 3. Scenario 6: Smurfing burst (15 structured payments in one 60 s window)
     smurf_events = generate_smurfing_burst(count=15, seed=42)
-    smurf_vec = _compute_vector(smurf_events, datetime(2026, 11, 22, 8, 0, 50, tzinfo=UTC))
+    smurf_vec = _compute_vector(
+        smurf_events, datetime(2026, 11, 22, 8, 0, 50, tzinfo=UTC), ctx=feat_ctx
+    )
     smurf_req = AuthorizeRequest(
         payment_id=smurf_events[-1]["payment_id"],
         op_type="outgoing_transfer",
@@ -77,7 +89,12 @@ def evaluate_all(
         amount_jod=smurf_events[-1]["amount_jod"],
         service_id="payments_svc",
     )
-    smurf_res = combined.score(smurf_req, [], feature_vector=smurf_vec)
+    smurf_history = [SimpleNamespace(**smurf_events[-1])]
+    smurf_res = combined.score(
+        smurf_req,
+        smurf_history,  # type: ignore[arg-type]
+        feature_vector=smurf_vec,
+    )
 
     json_path = report_path.with_suffix(".json")
     metrics = {

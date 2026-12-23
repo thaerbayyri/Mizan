@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id              TEXT PRIMARY KEY,
     kind            TEXT NOT NULL CHECK (kind IN ('individual', 'company')),
     daily_limit_jod NUMERIC(18, 3) NOT NULL CHECK (daily_limit_jod >= 0),
-    balance_jod     NUMERIC(18, 3) NOT NULL
+    balance_jod     NUMERIC(18, 3) NOT NULL CHECK (balance_jod >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS beneficiaries (
@@ -86,4 +86,10 @@ DROP TRIGGER IF EXISTS trg_audit_log_immutable ON audit_log;
 CREATE TRIGGER trg_audit_log_immutable
     BEFORE UPDATE OR DELETE ON audit_log
     FOR EACH ROW
+    EXECUTE FUNCTION prevent_audit_log_mutation();
+
+DROP TRIGGER IF EXISTS trg_audit_log_no_truncate ON audit_log;
+CREATE TRIGGER trg_audit_log_no_truncate
+    BEFORE TRUNCATE ON audit_log
+    FOR EACH STATEMENT
     EXECUTE FUNCTION prevent_audit_log_mutation();

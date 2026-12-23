@@ -9,3 +9,9 @@ guard/anomaly/models/*.joblib
 results/
 .claude/settings.local.json
 *.egg-info/
+docs/demo.mp4
+
+
+# demo video (tools/demo_video)
+*.mp4
+tools/demo_video/build/

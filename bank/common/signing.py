@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -23,7 +24,17 @@ from bank.common.canonical import canonical_json
 from bank.common.contracts import Event
 
 TOKEN_REQUIRED_FIELDS: frozenset[str] = frozenset(
-    {"payment_id", "amount_jod", "channel", "decision", "nonce", "exp"}
+    {
+        "payment_id",
+        "amount_jod",
+        "channel",
+        "op_type",
+        "account_id",
+        "beneficiary_id",
+        "decision",
+        "nonce",
+        "exp",
+    }
 )
 
 
@@ -101,6 +112,9 @@ def sign_token(payload: dict[str, Any], key: Ed25519PrivateKey) -> str:
     missing = TOKEN_REQUIRED_FIELDS - payload.keys()
     if missing:
         raise ValueError(f"Token payload missing required fields: {sorted(missing)}")
+    exp = float(payload["exp"])
+    if not math.isfinite(exp):
+        raise ValueError("Token exp must be a finite number")
     body = canonical_json(payload)
     sig = key.sign(body)
     return f"{_b64url_encode(body)}.{_b64url_encode(sig)}"
@@ -134,6 +148,8 @@ def verify_token(
         if not TOKEN_REQUIRED_FIELDS.issubset(payload.keys()):
             return None
         exp = float(payload["exp"])
+        if not math.isfinite(exp):
+            return None
         current_time = time.time() if now is None else now
         if exp < current_time:
             return None

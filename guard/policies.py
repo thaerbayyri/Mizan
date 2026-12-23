@@ -130,6 +130,11 @@ class Policy(BaseModel):
         # do not initiate payments directly (so they may not appear in `services`).
         known_services = set(self.services.keys()) | {"approvals_svc", "limits_svc"}
         for wf_name, wf in self.workflows.items():
+            for state in wf.states:
+                if state != "SIGN_REQUESTED" and state not in wf.emitters:
+                    raise ValueError(
+                        f"Workflow {wf_name!r} pre-sign state {state!r} is missing an emitter"
+                    )
             for state, emitter in wf.emitters.items():
                 if state not in wf.states:
                     raise ValueError(

@@ -73,6 +73,8 @@ class AuthorizeRequest(BaseModel):
     channel: Channel
     amount_jod: str
     service_id: str
+    account_id: str | None = None
+    beneficiary_id: str | None = None
 
     @field_validator("amount_jod")
     @classmethod

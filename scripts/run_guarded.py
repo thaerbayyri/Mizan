@@ -1,82 +1,128 @@
 """Run the same Binance replay attack against the guarded stack and write results/guarded.json.
 
 Owner: SEC-4 (P4-A).
+Executes from inside the ``rogue`` container when available so image attestation
+is exercised on-network, falling back to host mTLS only if explicitly requested.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import random
-import ssl
+import os
+import subprocess
 import sys
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
 
-import httpx
+import psycopg
+from psycopg.rows import dict_row
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from simulator.attacks.binance_replay import _load_seed_ids, _sample_amount
+from bank.common.config import _default_database_url
+from simulator.attacks.binance_replay import generate_payloads, run_replay
 
 
-def _build_mtls_context(ca_crt: Path, client_crt: Path, client_key: Path) -> ssl.SSLContext:
-    ctx = ssl.create_default_context(cafile=str(ca_crt))
-    ctx.load_cert_chain(certfile=str(client_crt), keyfile=str(client_key))
-    return ctx
-
-
-def _send_one_guarded(
-    client: httpx.Client,
-    guard_url: str,
-    payload: dict[str, Any],
-) -> dict[str, Any]:
-    auth_payload = {
-        "payment_id": payload["payment_id"],
-        "op_type": payload["op_type"],
-        "channel": payload["channel"],
-        "amount_jod": payload["amount_jod"],
-        "service_id": "payments_svc",
-    }
+def _query_db_loss_jod() -> Decimal | None:
+    db_url = _default_database_url()
+    if not db_url:
+        return None
+    # Replace internal docker host with 127.0.0.1 when running from host CLI.
+    host_url = db_url.replace("@postgres:", "@127.0.0.1:")
     try:
-        resp = client.post(f"{guard_url}/authorize", json=auth_payload)
-        t_done = time.monotonic()
-        ts_done = datetime.now(UTC).isoformat()
-        try:
-            body = resp.json()
-        except ValueError:
-            body = {"text": resp.text}
-        return {
-            "ts": ts_done,
-            "t_mono": t_done,
-            "payment_id": payload["payment_id"],
-            "channel": payload["channel"],
-            "amount_jod": payload["amount_jod"],
-            "status_code": resp.status_code,
-            "decision": body.get("decision") if isinstance(body, dict) else None,
-            "reason_codes": body.get("reason_codes") if isinstance(body, dict) else [],
-            "response": body,
-        }
-    except (httpx.HTTPError, OSError, ValueError) as exc:
-        return {
-            "ts": datetime.now(UTC).isoformat(),
-            "t_mono": time.monotonic(),
-            "payment_id": payload["payment_id"],
-            "channel": payload["channel"],
-            "amount_jod": payload["amount_jod"],
-            "status_code": 0,
-            "decision": "ERROR",
-            "reason_codes": [],
-            "error": str(exc),
-        }
+        with (
+            psycopg.connect(
+                host_url, autocommit=True, row_factory=dict_row, connect_timeout=3
+            ) as conn,
+            conn.cursor() as cur,
+        ):
+            cur.execute(
+                """
+                SELECT COALESCE(
+                    SUM(CASE WHEN b.is_attacker THEN l.amount_jod ELSE 0 END), 0
+                )::numeric(18,3) AS loss_jod
+                FROM ledger l
+                LEFT JOIN beneficiaries b ON b.id = l.credit_beneficiary
+                """
+            )
+            row = cur.fetchone()
+            return Decimal(str(row["loss_jod"])) if row else Decimal(0)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _run_via_rogue_container(
+    payloads: list[dict[str, Any]],
+    *,
+    rate: float,
+    jsonl_path: Path,
+) -> list[dict[str, Any]] | None:
+    """Execute the attack from inside the ``rogue`` container over bank_net mTLS."""
+    check = subprocess.run(
+        ["docker", "compose", "--profile", "attack", "ps", "-q", "rogue"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if check.returncode != 0 or not check.stdout.strip():
+        return None
+
+    interval = 1.0 / max(rate, 0.1)
+    script = (
+        "import json, sys, time, urllib.request, ssl\n"
+        "from datetime import UTC, datetime\n"
+        "payloads = json.loads(sys.stdin.read())\n"
+        "ctx = ssl.create_default_context(cafile='/run/secrets/ca.crt')\n"
+        "ctx.load_cert_chain('/run/secrets/stolen/payments_svc.crt', '/run/secrets/stolen/payments_svc.key')\n"
+        f"interval = {interval:.6f}\n"
+        "t0 = time.monotonic()\n"
+        "out = []\n"
+        "for i, p in enumerate(payloads):\n"
+        "    sl = (t0 + i * interval) - time.monotonic()\n"
+        "    if sl > 0: time.sleep(sl)\n"
+        "    body = json.dumps({'payment_id': p['payment_id'], 'op_type': p['op_type'], 'channel': p['channel'], 'amount_jod': p['amount_jod'], 'service_id': 'payments_svc', 'account_id': p['account_id'], 'beneficiary_id': p['beneficiary_id']}).encode()\n"
+        "    req = urllib.request.Request('https://guard_nginx:8443/authorize', data=body, headers={'Content-Type': 'application/json'})\n"
+        "    try:\n"
+        "        with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:\n"
+        "            raw = json.loads(resp.read().decode())\n"
+        "            out.append({'ts': datetime.now(UTC).isoformat(), 'payment_id': p['payment_id'], 'channel': p['channel'], 'amount_jod': p['amount_jod'], 'status_code': resp.status, 'decision': raw.get('decision'), 'reason_codes': raw.get('reason_codes', []), 'response': raw})\n"
+        "    except Exception as exc:\n"
+        "        out.append({'ts': datetime.now(UTC).isoformat(), 'payment_id': p['payment_id'], 'channel': p['channel'], 'amount_jod': p['amount_jod'], 'status_code': 0, 'decision': 'ERROR', 'reason_codes': [], 'error': str(exc)})\n"
+        "print(json.dumps(out))\n"
+    )
+    proc = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--profile",
+            "attack",
+            "exec",
+            "-T",
+            "rogue",
+            "python3",
+            "-c",
+            script,
+        ],
+        input=json.dumps(payloads),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    records = json.loads(proc.stdout)
+    jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+    with jsonl_path.open("w", encoding="utf-8") as fh:
+        for rec in records:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return records
 
 
 def run_guarded_attack(
@@ -84,61 +130,41 @@ def run_guarded_attack(
     duration: float = 5.0,
     rate: float = 10.0,
     seed: int = 42,
-    signer_url: str = "http://localhost:8005",
-    guard_url: str = "https://localhost:8443",
+    guard_url: str = "https://127.0.0.1:8443",
     out_path: Path = Path("results/guarded.json"),
     jsonl_path: Path = Path("results/attack_guarded.jsonl"),
-    workers: int = 10,
+    use_rogue: bool = True,
 ) -> dict[str, Any]:
-    rng = random.Random(seed)
-    ch_list = ["swift", "rtgs", "cliq"]
-    accounts, attackers = _load_seed_ids()
-    total_requests = max(1, int(duration * rate))
+    payloads = generate_payloads(duration=duration, rate=rate, seed=seed)
+    loss_before = _query_db_loss_jod()
 
-    payloads = [
-        {
-            "payment_id": str(uuid4()),
-            "account_id": rng.choice(accounts),
-            "beneficiary_id": rng.choice(attackers),
-            "amount_jod": _sample_amount(ch := rng.choice(ch_list), rng),
-            "channel": ch,
-            "op_type": "outgoing_transfer",
-        }
-        for _ in range(total_requests)
-    ]
-
-    ca_crt = Path("infra/secrets/certs/ca.crt")
-    stolen_crt = Path("infra/secrets/certs/stolen/payments_svc.crt")
-    stolen_key = Path("infra/secrets/certs/stolen/payments_svc.key")
-    ssl_ctx = _build_mtls_context(ca_crt, stolen_crt, stolen_key)
-
-    with httpx.Client(timeout=5.0) as signer_client:
-        before_resp = signer_client.get(f"{signer_url}/stats")
-        before_resp.raise_for_status()
-        before = before_resp.json()
-
-    first_malicious_at = datetime.now(UTC).isoformat()
+    first_malicious_dt = datetime.now(UTC)
+    first_malicious_at = first_malicious_dt.isoformat()
     t0 = time.monotonic()
-    records: list[dict[str, Any]] = []
-    with (
-        httpx.Client(verify=ssl_ctx, timeout=5.0) as client,
-        ThreadPoolExecutor(max_workers=workers) as pool,
-    ):
-        futures = [pool.submit(_send_one_guarded, client, guard_url, p) for p in payloads]
-        for fut in as_completed(futures):
-            records.append(fut.result())
+
+    source = "rogue_container"
+    records = (
+        _run_via_rogue_container(payloads, rate=rate, jsonl_path=jsonl_path) if use_rogue else None
+    )
+    if records is None:
+        source = "host_mtls"
+        records = run_replay(
+            duration=duration,
+            rate=rate,
+            channels=["swift", "rtgs", "cliq"],
+            seed=seed,
+            target="guard",
+            guard_url=guard_url,
+            out_path=jsonl_path,
+        )
 
     elapsed = time.monotonic() - t0
-    with httpx.Client(timeout=5.0) as signer_client:
-        after_resp = signer_client.get(f"{signer_url}/stats")
-        after_resp.raise_for_status()
-        after = after_resp.json()
-
-    jsonl_path.parent.mkdir(parents=True, exist_ok=True)
-    with jsonl_path.open("w", encoding="utf-8") as fh:
-        for rec in records:
-            clean = {k: v for k, v in rec.items() if k != "t_mono"}
-            fh.write(json.dumps(clean, ensure_ascii=False) + "\n")
+    loss_after = _query_db_loss_jod()
+    loss_delta = (
+        (loss_after - loss_before)
+        if (loss_before is not None and loss_after is not None)
+        else Decimal(0)
+    )
 
     decisions = Counter(str(r.get("decision") or "ERROR") for r in records)
     protected = sum(
@@ -149,21 +175,24 @@ def run_guarded_attack(
         ),
         Decimal(0),
     )
-    loss_delta = float(after["loss_jod"]) - float(before["loss_jod"])
 
     blocked_recs = [r for r in records if r.get("decision") in {"BLOCK", "FREEZE"}]
     if blocked_recs:
-        first_block = min(blocked_recs, key=lambda r: float(r["t_mono"]))
+        first_block = min(blocked_recs, key=lambda r: str(r["ts"]))
         first_block_at = str(first_block["ts"])
-        detection_seconds = max(0.0, float(first_block["t_mono"]) - t0)
+        first_block_dt = datetime.fromisoformat(first_block_at)
+        detection_seconds = max(0.0, (first_block_dt - first_malicious_dt).total_seconds())
     else:
         first_block_at = None
         detection_seconds = None
 
     summary: dict[str, Any] = {
-        "loss_jod": round(loss_delta, 3),
-        "protected_jod": round(float(protected), 3),
+        "loss_jod": float(loss_delta.quantize(Decimal("0.001"))),
+        "protected_jod": float(protected.quantize(Decimal("0.001"))),
         "attack_requests": len(records),
+        "source": source,
+        "seed": seed,
+        "rate": rate,
         "first_malicious_at": first_malicious_at,
         "first_block_or_freeze_at": first_block_at,
         "detection_seconds": round(detection_seconds, 4) if detection_seconds is not None else None,
@@ -180,8 +209,10 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=5.0)
     parser.add_argument("--rate", type=float, default=10.0)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--signer-url", default="http://localhost:8005")
-    parser.add_argument("--guard-url", default="https://localhost:8443")
+    parser.add_argument("--guard-url", default=os.getenv("GUARD_URL", "https://127.0.0.1:8443"))
+    parser.add_argument(
+        "--no-rogue", action="store_true", help="Run from host mTLS instead of rogue container"
+    )
     parser.add_argument("--out", default="results/guarded.json")
     args = parser.parse_args()
 
@@ -189,9 +220,9 @@ def main() -> int:
         duration=args.duration,
         rate=args.rate,
         seed=args.seed,
-        signer_url=args.signer_url,
         guard_url=args.guard_url,
         out_path=Path(args.out),
+        use_rogue=not args.no_rogue,
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0

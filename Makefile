@@ -42,7 +42,12 @@ fmt:
 	ruff check --fix . && ruff format .
 
 train:
-	python -m guard.anomaly.train && python -m guard.anomaly.evaluate
+	python simulator/offline_generator.py --days 16 --seed 42
+	python -m guard.anomaly.train_markov --data data/sim
+	python -m guard.anomaly.train_iforest --data data/sim
+	python -m guard.anomaly.baselines --data data/sim
+	python -m guard.anomaly.train
+	python -m guard.anomaly.evaluate
 
 sim:
 	python simulator/normal_day.py --seed 42

@@ -1,12 +1,14 @@
 """Approvals service (Checker): emits APPROVED events. Owner: SEC-4.
 
 Intentionally does NOT enforce maker/checker itself — Flow Guard catches that
-violation in Scenario 3. Unknown actors are rejected.
+violation in Scenario 3. Unknown actors and unauthenticated callers are rejected.
 """
 
 from __future__ import annotations
 
-from fastapi import HTTPException
+import hmac
+
+from fastapi import HTTPException, Request
 from pydantic import BaseModel
 
 from bank.common.bus import read_chain
@@ -18,18 +20,28 @@ SERVICE_ID = "approvals_svc"
 app = create_service_app(SERVICE_ID, title="Flow Guard — Approvals Service")
 
 
+def _require_bank_auth(request: Request) -> None:
+    expected = app.state.settings.bank_api_token
+    if not expected:
+        return
+    provided = request.headers.get("X-Bank-Token", "")
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="UNAUTHORIZED_BANK_CALLER")
+
+
 class ApproveRequest(BaseModel):
     actor_id: str
 
 
 @app.post("/payments/{payment_id}/approve")
-def approve_payment(payment_id: str, body: ApproveRequest) -> dict[str, str]:
+def approve_payment(payment_id: str, body: ApproveRequest, request: Request) -> dict[str, str]:
+    _require_bank_auth(request)
     settings = app.state.settings
     chain = read_chain(app.state.redis, payment_id)
     if not chain:
         raise HTTPException(status_code=404, detail="Payment chain not found")
 
-    with db_conn(settings.database_url) as conn, conn.cursor() as cur:
+    with db_conn(settings.database_url, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute("SELECT id, role FROM employees WHERE id = %s", (body.actor_id,))
         employee = cur.fetchone()
         if employee is None:

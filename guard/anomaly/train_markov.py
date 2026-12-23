@@ -11,8 +11,10 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from guard.anomaly.manifest import update_manifest
 from guard.anomaly.markov import MarkovModel
 from guard.anomaly.tokens import TokenContext, tokenize
+from guard.anomaly.tz import PRE_SIGN_EVENT_TYPES
 
 
 def _parse_day_range(spec: str) -> list[int]:
@@ -29,8 +31,8 @@ def _load_days(data_dir: Path, days: list[int]) -> pd.DataFrame:
 
 def _extract_chains(df: pd.DataFrame) -> list[tuple[str, list[dict[str, Any]]]]:
     chains: list[tuple[str, list[dict[str, Any]]]] = []
-    df_sorted = df.sort_values(["payment_id", "ts"])
-    for _pid, grp in df_sorted.groupby("payment_id", sort=False):
+    pre_df = df[df["type"].isin(PRE_SIGN_EVENT_TYPES)].sort_values(["payment_id", "ts"])
+    for _pid, grp in pre_df.groupby("payment_id", sort=False):
         events = grp.to_dict(orient="records")
         if not events:
             continue
@@ -188,7 +190,9 @@ def main() -> int:
     model = MarkovModel(alpha=1.0).fit(chains_by_service)
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save(out_dir / "markov.joblib")
-    joblib.dump(ctx, out_dir / "token_context.joblib")
+    ctx_path = out_dir / "token_context.joblib"
+    joblib.dump(ctx, ctx_path)
+    update_manifest(out_dir, ctx_path)
 
     calib_df = _load_days(data_dir, calib_days)
     calib_chains = _extract_chains(calib_df)

@@ -1,4 +1,4 @@
-"""Shared offline/live feature extraction for IsolationForest. Owner: AI-3.
+"""Shared offline/live feature extraction for IsolationForest (no hot-path pandas). Owner: AI-3.
 
 See docs/TEAM_TASKS.md (AI-3) and P1-H.
 """
@@ -11,13 +11,15 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import pandas as pd
 
 from bank.common.contracts import Event
-from simulator.common import is_business_hours, to_amman
+from guard.anomaly.tz import BUSINESS_WEEKDAYS, is_business_hours, to_amman
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 FEATURES: list[str] = [
     "count",
@@ -34,6 +36,7 @@ FEATURES: list[str] = [
 ]
 
 WINDOW_60S_MS = 60_000
+LIVE_WINDOW_TTL_S = 120
 
 
 @dataclass
@@ -58,7 +61,7 @@ def _compute_vector(
     angle = (2.0 * math.pi * hour) / 24.0
     hour_sin = math.sin(angle)
     hour_cos = math.cos(angle)
-    biz_day = 1.0 if (is_business_hours(ref_dt) or local.weekday() in {6, 0, 1, 2, 3}) else 0.0
+    biz_day = 1.0 if (is_business_hours(ref_dt) or local.weekday() in BUSINESS_WEEKDAYS) else 0.0
 
     if not records:
         return np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, hour_sin, hour_cos, biz_day])
@@ -101,7 +104,9 @@ def minute_features_from_events(
     events: Iterable[Event],
     ctx: FeatureContext | None = None,
 ) -> pd.DataFrame:
-    """Aggregate events into a DataFrame indexed by ``(service_id, minute)``."""
+    """Aggregate events into a DataFrame indexed by ``(service_id, minute)`` (offline only)."""
+    import pandas as pd
+
     buckets: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for ev in events:
         dt = _parse_ts(ev.ts)
@@ -147,8 +152,11 @@ def record_event(event: Event, redis_client: Any) -> None:
         separators=(",", ":"),
         ensure_ascii=False,
     )
-    redis_client.zremrangebyscore(key, "-inf", ts_ms - WINDOW_60S_MS)
-    redis_client.zadd(key, {payload: ts_ms})
+    pipe = redis_client.pipeline(transaction=True)
+    pipe.zremrangebyscore(key, "-inf", ts_ms - WINDOW_60S_MS)
+    pipe.zadd(key, {payload: ts_ms})
+    pipe.expire(key, LIVE_WINDOW_TTL_S)
+    pipe.execute()
 
 
 def live_features(

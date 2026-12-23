@@ -1,177 +1,199 @@
-"""Design tokens, escaped HTML helpers, and charts for both Flow Guard dashboards."""
+"""Unified semantic design tokens, escaped HTML components, and charts for Flow Guard dashboards."""
 
 from __future__ import annotations
 
 import html
+import math
 from collections import Counter
 from typing import Any
 
-_BASE_CSS = """
-  html, body, [class*="css"], .stApp {
+from dashboard.components.helpers import format_jod
+
+_ALLOWED_COLORS = frozenset(
+    {
+        "var(--fg-text)",
+        "var(--fg-muted)",
+        "var(--fg-primary)",
+        "var(--fg-allow)",
+        "var(--fg-hold)",
+        "var(--fg-block)",
+        "var(--fg-freeze)",
+    }
+)
+
+_SHARED_TOKENS = """
+  :root {
+    /* Spacing scale (4px base) */
+    --sp-1: 0.25rem;
+    --sp-2: 0.5rem;
+    --sp-3: 0.75rem;
+    --sp-4: 1rem;
+    --sp-5: 1.25rem;
+    --sp-6: 1.75rem;
+    /* Typography scale */
+    --fs-xs: 0.75rem;
+    --fs-sm: 0.8125rem;
+    --fs-md: 0.9375rem;
+    --fs-lg: 1.25rem;
+    --fs-xl: 1.375rem;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* Radii */
+    --r-sm: 0.5rem;
+    --r-md: 0.75rem;
+    --r-pill: 999px;
+  }
+  .stApp {
     direction: ltr;
     text-align: left;
-    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-family: var(--font-sans);
+    background-color: var(--fg-bg);
+    color: var(--fg-text);
   }
   .block-container {
-    padding-top: 1.25rem;
-    padding-bottom: 2rem;
+    padding-top: var(--sp-5);
+    padding-bottom: var(--sp-6);
     max-width: 1320px;
   }
-  .fg-kpi-grid, .atk-kpi-grid {
+  a { color: var(--fg-primary); text-decoration: underline; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--fg-primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  .fg-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-3);
   }
-  @media (max-width: 900px) {
-    .fg-kpi-grid, .atk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 960px) {
+    .fg-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .fg-kpi-grid { grid-template-columns: 1fr; }
   }
 """
 
 DASHBOARD_CSS = (
     "<style>"
-    + _BASE_CSS
+    + _SHARED_TOKENS
     + """
   :root {
     --fg-bg: #f8fafc;
     --fg-surface: #ffffff;
-    --fg-border: #e2e8f0;
+    --fg-border: #64748b;
+    --fg-border-soft: #94a3b8;
     --fg-text: #0f172a;
-    --fg-muted: #64748b;
-    --fg-primary: #2563eb;
-    --fg-allow: #15803d;
+    --fg-muted: #475569;
+    --fg-primary: #1d4ed8;
+    --fg-allow: #166534;
     --fg-allow-bg: #dcfce7;
-    --fg-hold: #b45309;
+    --fg-hold: #92400e;
     --fg-hold-bg: #fef3c7;
-    --fg-block: #b91c1c;
+    --fg-block: #991b1b;
     --fg-block-bg: #fee2e2;
-    --fg-freeze: #1d4ed8;
+    --fg-freeze: #1e40af;
     --fg-freeze-bg: #dbeafe;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --fg-bg: #0f172a;
-      --fg-surface: #1e293b;
-      --fg-border: #334155;
-      --fg-text: #f8fafc;
-      --fg-muted: #94a3b8;
-      --fg-primary: #60a5fa;
-      --fg-allow: #4ade80;
-      --fg-allow-bg: rgba(22, 163, 74, 0.16);
-      --fg-hold: #fbbf24;
-      --fg-hold-bg: rgba(217, 119, 6, 0.16);
-      --fg-block: #f87171;
-      --fg-block-bg: rgba(220, 38, 38, 0.16);
-      --fg-freeze: #60a5fa;
-      --fg-freeze-bg: rgba(37, 99, 235, 0.16);
-    }
   }
   .fg-card {
     background: var(--fg-surface);
-    border: 1px solid var(--fg-border);
-    border-radius: 0.75rem;
-    padding: 1rem 1.15rem;
-    margin-bottom: 0.75rem;
+    border: 1px solid var(--fg-border-soft);
+    border-radius: var(--r-md);
+    padding: var(--sp-4) var(--sp-5);
+    margin-bottom: var(--sp-3);
   }
+  .fg-card-compact { margin-bottom: 0; }
   .fg-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: var(--sp-3);
   }
-  .fg-header-title { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-  .fg-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0; color: var(--fg-text); }
-  .fg-subtitle { font-size: 0.78rem; color: var(--fg-muted); margin-top: 0.25rem; }
+  .fg-header-title { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .fg-header h1 { font-size: var(--fs-lg); font-weight: 700; margin: 0; color: var(--fg-text); }
+  .fg-section-h2 { font-size: var(--fs-md); font-weight: 700; margin: var(--sp-2) 0 var(--sp-3); color: var(--fg-text); }
+  .fg-subtitle { font-size: var(--fs-xs); color: var(--fg-muted); margin-top: var(--sp-1); }
   .fg-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.7rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 700;
+    display: inline-flex; align-items: center; gap: var(--sp-1);
+    padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
+    font-size: var(--fs-xs); font-weight: 700;
   }
-  .fg-badge-guarded { background: var(--fg-allow-bg); color: var(--fg-allow); border: 1px solid rgba(21, 128, 61, 0.28); }
-  .fg-badge-legacy { background: var(--fg-block-bg); color: var(--fg-block); border: 1px solid rgba(185, 28, 28, 0.28); }
-  .fg-badge-hold { background: var(--fg-hold-bg); color: var(--fg-hold); border: 1px solid rgba(180, 83, 9, 0.28); }
-  .fg-kpi-label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--fg-muted); margin-bottom: 0.3rem; }
+  .fg-badge-guarded { background: var(--fg-allow-bg); color: var(--fg-allow); border: 1px solid var(--fg-allow); }
+  .fg-badge-legacy { background: var(--fg-block-bg); color: var(--fg-block); border: 1px solid var(--fg-block); }
+  .fg-badge-hold { background: var(--fg-hold-bg); color: var(--fg-hold); border: 1px solid var(--fg-hold); }
+  .fg-badge-freeze { background: var(--fg-freeze-bg); color: var(--fg-freeze); border: 1px solid var(--fg-freeze); }
+  .fg-kpi-label { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--fg-muted); margin-bottom: var(--sp-1); }
   .fg-kpi-value {
-    font-size: 1.4rem; font-weight: 700;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--fs-xl); font-weight: 700; font-family: var(--font-mono);
     font-variant-numeric: tabular-nums; color: var(--fg-text); line-height: 1.25;
+    overflow-wrap: anywhere;
   }
-  .fg-kpi-note {
-    font-size: 0.74rem; color: var(--fg-muted); margin-top: 0.25rem;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .fg-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-  .fg-card-title { font-size: 0.92rem; font-weight: 700; color: var(--fg-text); }
-  .fg-card-meta { font-size: 0.74rem; color: var(--fg-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .fg-bar-row { margin-bottom: 0.7rem; }
-  .fg-bar-label { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.25rem; }
-  .fg-bar-track { height: 0.6rem; border-radius: 999px; background: var(--fg-border); overflow: hidden; }
-  .fg-bar-fill { height: 100%; border-radius: 999px; }
-  .fg-ch-card {
-    background: var(--fg-surface); border: 1px solid var(--fg-border);
-    border-radius: 0.65rem; padding: 0.85rem; text-align: center;
-  }
-  .fg-ch-name { font-size: 0.78rem; color: var(--fg-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: 0.4rem; }
-  .fg-empty {
-    border: 1px dashed var(--fg-border); border-radius: 0.65rem;
-    padding: 1.75rem 1rem; text-align: center; color: var(--fg-muted); font-size: 0.85rem;
-  }
-  .fg-mono-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .fg-note-foot {
-    font-size: 0.74rem; color: var(--fg-muted);
-    border-top: 1px solid var(--fg-border); padding-top: 0.6rem; margin-top: 0.75rem;
-  }
+  .fg-kpi-note { font-size: var(--fs-xs); color: var(--fg-muted); margin-top: var(--sp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fg-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3); gap: var(--sp-2); }
+  .fg-card-title { font-size: var(--fs-md); font-weight: 700; color: var(--fg-text); margin: 0; }
+  .fg-card-meta { font-size: var(--fs-xs); color: var(--fg-muted); font-family: var(--font-mono); }
+  .fg-bar-row { margin-bottom: var(--sp-3); }
+  .fg-bar-label { display: flex; justify-content: space-between; font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
+  .fg-bar-name { font-weight: 600; }
+  .fg-bar-track { height: 0.6rem; border-radius: var(--r-pill); background: var(--fg-bg); border: 1px solid var(--fg-border-soft); overflow: hidden; }
+  .fg-bar-fill { height: 100%; border-radius: var(--r-pill); }
+  .fg-ch-card { background: var(--fg-surface); border: 1px solid var(--fg-border-soft); border-radius: var(--r-sm); padding: var(--sp-3); text-align: center; margin-bottom: var(--sp-2); }
+  .fg-ch-name { font-size: var(--fs-sm); font-weight: 600; color: var(--fg-text); margin-bottom: var(--sp-2); }
+  .fg-empty { border: 1px dashed var(--fg-border); border-radius: var(--r-sm); padding: var(--sp-6) var(--sp-4); text-align: center; color: var(--fg-muted); font-size: var(--fs-sm); }
+  .fg-mono-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .fg-note-foot { font-size: var(--fs-xs); color: var(--fg-muted); border-top: 1px solid var(--fg-border-soft); padding-top: var(--sp-2); margin-top: var(--sp-3); }
+  .fg-svg { width: 100%; height: auto; direction: ltr; display: block; }
+  .fg-color-allow { color: var(--fg-allow); }
+  .fg-color-hold { color: var(--fg-hold); }
+  .fg-color-block { color: var(--fg-block); }
+  .fg-color-freeze { color: var(--fg-freeze); }
 </style>
 """
 )
 
 ATTACKER_CSS = (
     "<style>"
-    + _BASE_CSS
+    + _SHARED_TOKENS
     + """
   :root {
-    --atk-bg: #111318;
-    --atk-surface: #181b22;
-    --atk-border: #2a2f3a;
-    --atk-text: #f1f5f9;
-    --atk-muted: #94a3b8;
-    --atk-red: #f87171;
-    --atk-red-bg: rgba(239, 68, 68, 0.14);
-    --atk-amber: #fbbf24;
-    --atk-amber-bg: rgba(245, 158, 11, 0.14);
-    --atk-green: #4ade80;
+    --fg-bg: #0f1218;
+    --fg-surface: #181c24;
+    --fg-border: #64748b;
+    --fg-border-soft: #475569;
+    --fg-text: #f8fafc;
+    --fg-muted: #cbd5e1;
+    --fg-primary: #93c5fd;
+    --fg-allow: #4ade80;
+    --fg-allow-bg: #14532d;
+    --fg-hold: #fbbf24;
+    --fg-hold-bg: #78350f;
+    --fg-block: #f87171;
+    --fg-block-bg: #7f1d1d;
+    --fg-freeze: #93c5fd;
+    --fg-freeze-bg: #1e3a8a;
   }
-  html, body, [class*="css"], .stApp { background-color: var(--atk-bg); color: var(--atk-text); }
-  .atk-card {
-    background: var(--atk-surface); border: 1px solid var(--atk-border);
-    border-radius: 0.75rem; padding: 1rem 1.15rem; margin-bottom: 0.75rem;
-  }
-  .atk-header {
-    display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 0.75rem; border-left: 4px solid #dc2626;
-  }
-  .atk-header h1 { font-size: 1.25rem; font-weight: 700; margin: 0; color: var(--atk-text); }
-  .atk-subtitle { font-size: 0.78rem; color: var(--atk-muted); margin-top: 0.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .atk-badge {
-    display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.7rem;
-    border-radius: 999px; font-size: 0.75rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  .atk-badge-online { background: var(--atk-red-bg); color: var(--atk-red); border: 1px solid rgba(248, 113, 113, 0.35); }
-  .atk-badge-offline { background: var(--atk-amber-bg); color: var(--atk-amber); border: 1px solid rgba(251, 191, 36, 0.35); }
-  .atk-feed-row {
-    display: grid; grid-template-columns: 95px 70px 70px 115px 95px 1fr; gap: 0.5rem;
-    align-items: center; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--atk-border);
-    font-size: 0.78rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  .atk-feed-row:last-child { border-bottom: none; }
-  .atk-pill-signed { color: var(--atk-amber); font-weight: 700; }
-  .atk-pill-blocked { color: var(--atk-green); font-weight: 700; }
-  .atk-pill-error { color: var(--atk-red); font-weight: 700; }
+  .fg-card { background: var(--fg-surface); border: 1px solid var(--fg-border-soft); border-radius: var(--r-md); padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-3); }
+  .fg-card-compact { margin-bottom: 0; }
+  .fg-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); border-inline-start: 4px solid var(--fg-block); }
+  .fg-header h1 { font-size: var(--fs-lg); font-weight: 700; margin: 0; color: var(--fg-text); }
+  .fg-subtitle { font-size: var(--fs-xs); color: var(--fg-muted); margin-top: var(--sp-1); }
+  .fg-badge { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; font-family: var(--font-mono); }
+  .fg-badge-online { background: var(--fg-block-bg); color: var(--fg-text); border: 1px solid var(--fg-block); }
+  .fg-badge-offline { background: var(--fg-hold-bg); color: var(--fg-text); border: 1px solid var(--fg-hold); }
+  .fg-kpi-label { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--fg-muted); margin-bottom: var(--sp-1); }
+  .fg-kpi-value { font-size: var(--fs-xl); font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg-text); line-height: 1.25; overflow-wrap: anywhere; }
+  .fg-kpi-note { font-size: var(--fs-xs); color: var(--fg-muted); margin-top: var(--sp-1); }
+  .fg-table-wrap { width: 100%; overflow-x: auto; }
+  .fg-feed-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .fg-feed-table th { text-align: left; color: var(--fg-muted); padding: var(--sp-2); border-bottom: 1px solid var(--fg-border); white-space: nowrap; }
+  .fg-feed-table td { padding: var(--sp-2); border-bottom: 1px solid var(--fg-border-soft); vertical-align: middle; }
+  .fg-feed-table tr:last-child td { border-bottom: none; }
+  .fg-pill-signed { color: var(--fg-hold); font-weight: 700; }
+  .fg-pill-blocked { color: var(--fg-allow); font-weight: 700; }
+  .fg-pill-hold { color: var(--fg-freeze); font-weight: 700; }
+  .fg-pill-error { color: var(--fg-block); font-weight: 700; }
+  .fg-empty { border: 1px dashed var(--fg-border); border-radius: var(--r-sm); padding: var(--sp-6) var(--sp-4); text-align: center; color: var(--fg-muted); font-size: var(--fs-sm); }
 </style>
 """
 )
@@ -182,24 +204,30 @@ def _esc(val: Any) -> str:
 
 
 def status_badge(label: str, kind: str) -> str:
-    """Return an escaped pill badge combining an icon symbol and text."""
-    icons = {"guarded": "●", "legacy": "▲", "hold": "⏸"}
-    icon = icons.get(kind, "●")
+    """Return an escaped pill badge combining a decorative icon and text."""
+    icons = {"guarded": "●", "legacy": "▲", "hold": "⏸", "freeze": "❄"}
     safe_kind = kind if kind in icons else "hold"
-    return f'<span class="fg-badge fg-badge-{safe_kind}" role="status">{icon} {_esc(label)}</span>'
+    icon = icons[safe_kind]
+    return (
+        f'<span class="fg-badge fg-badge-{safe_kind}">'
+        f'<span aria-hidden="true">{icon}</span> {_esc(label)}</span>'
+    )
 
 
 def kpi_strip_html(items: list[dict[str, Any]]) -> str:
-    """Render the 4-column responsive KPI strip with escaped values."""
+    """Render the 4-column responsive KPI strip with escaped values and allowlisted colors."""
     cards: list[str] = []
     for item in items:
         color = item.get("color")
-        color_style = f' style="color:{_esc(color)}"' if color else ""
+        safe_color = color if color in _ALLOWED_COLORS else None
+        color_attr = f' style="color:{safe_color}"' if safe_color else ""
+        icon_html = f'<span aria-hidden="true">{_esc(item.get("icon", ""))}</span>'
+        note = _esc(item.get("note", ""))
         cards.append(
-            f'<div class="fg-card" style="margin-bottom:0">'
-            f'  <div class="fg-kpi-label"><span>{_esc(item["label"])}</span><span>{_esc(item["icon"])}</span></div>'
-            f'  <div class="fg-kpi-value"{color_style}>{_esc(item["value"])}</div>'
-            f'  <div class="fg-kpi-note" title="{_esc(item["note"])}">{_esc(item["note"])}</div>'
+            f'<div class="fg-card fg-card-compact">'
+            f'  <div class="fg-kpi-label"><span>{_esc(item["label"])}</span>{icon_html}</div>'
+            f'  <div class="fg-kpi-value"{color_attr}>{_esc(item["value"])}</div>'
+            f'  <div class="fg-kpi-note" title="{note}">{note}</div>'
             f"</div>"
         )
     return f'<div class="fg-kpi-grid">{"".join(cards)}</div>'
@@ -207,56 +235,80 @@ def kpi_strip_html(items: list[dict[str, Any]]) -> str:
 
 def loss_comparison_svg(baseline_loss: float, current_loss: float) -> str:
     """Render an honest side-by-side SVG bar comparison of Baseline vs. Current loss."""
-    max_val = max(baseline_loss, current_loss, 1000.0)
-    h_base = max(4, int((baseline_loss / max_val) * 120))
-    h_curr = max(4, int((current_loss / max_val) * 120))
+    base = (
+        baseline_loss
+        if (
+            isinstance(baseline_loss, (int, float))
+            and math.isfinite(baseline_loss)
+            and baseline_loss >= 0
+        )
+        else 0.0
+    )
+    curr = (
+        current_loss
+        if (
+            isinstance(current_loss, (int, float))
+            and math.isfinite(current_loss)
+            and current_loss >= 0
+        )
+        else 0.0
+    )
+    max_val = max(base, curr, 1000.0)
+    h_base = 0 if base == 0.0 else max(3, int((base / max_val) * 120))
+    h_curr = 0 if curr == 0.0 else max(3, int((curr / max_val) * 120))
     y_base = 152 - h_base
     y_curr = 152 - h_curr
+    curr_color = "var(--fg-block)" if curr > 0.0 else "var(--fg-allow)"
+    aria = f"Baseline loss {base:,.3f} JOD versus current signer loss {curr:,.3f} JOD"
     return f"""
     <div class="fg-card">
       <div class="fg-card-head">
-        <span class="fg-card-title">Recorded Loss: Baseline Reference vs. Current</span>
-        <span class="fg-card-meta">JOD · scalar comparison</span>
+        <h2 class="fg-card-title">Recorded Loss: Legacy Baseline vs. Current</h2>
+        <span class="fg-card-meta">JOD · cumulative comparison</span>
       </div>
-      <svg viewBox="0 0 560 185" direction="ltr" style="width:100%;height:auto;direction:ltr" role="img" aria-label="Baseline vs current loss bar comparison">
-        <line x1="56" y1="32" x2="540" y2="32" stroke="var(--fg-border)" stroke-dasharray="3 3" />
-        <line x1="56" y1="92" x2="540" y2="92" stroke="var(--fg-border)" stroke-dasharray="3 3" />
-        <line x1="56" y1="152" x2="540" y2="152" stroke="var(--fg-border)" />
-        <text x="48" y="36" text-anchor="end" font-size="11" fill="var(--fg-muted)">{max_val:,.0f}</text>
-        <text x="48" y="96" text-anchor="end" font-size="11" fill="var(--fg-muted)">{max_val / 2:,.0f}</text>
-        <text x="48" y="156" text-anchor="end" font-size="11" fill="var(--fg-muted)">0</text>
-        <rect x="145" y="{y_base}" width="110" height="{h_base}" rx="6" fill="var(--fg-block)" />
-        <text x="200" y="{max(18, y_base - 8)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg-block)">{baseline_loss:,.0f} JOD</text>
-        <text x="200" y="172" text-anchor="middle" font-size="12" fill="var(--fg-muted)">Baseline (Legacy)</text>
-        <rect x="335" y="{y_curr}" width="110" height="{h_curr}" rx="6" fill="var(--fg-allow)" />
-        <text x="390" y="{max(18, y_curr - 8)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg-allow)">{current_loss:,.3f} JOD</text>
-        <text x="390" y="172" text-anchor="middle" font-size="12" fill="var(--fg-muted)">Current Signer Loss</text>
+      <svg class="fg-svg" viewBox="0 0 600 195" direction="ltr" role="img" aria-label="{_esc(aria)}">
+        <title>{_esc(aria)}</title>
+        <line x1="86" y1="32" x2="575" y2="32" stroke="var(--fg-border-soft)" stroke-dasharray="3 3" />
+        <line x1="86" y1="92" x2="575" y2="92" stroke="var(--fg-border-soft)" stroke-dasharray="3 3" />
+        <line x1="86" y1="152" x2="575" y2="152" stroke="var(--fg-border)" />
+        <text x="78" y="36" text-anchor="end" font-size="11" fill="var(--fg-muted)">{max_val:,.0f}</text>
+        <text x="78" y="96" text-anchor="end" font-size="11" fill="var(--fg-muted)">{max_val / 2:,.0f}</text>
+        <text x="78" y="156" text-anchor="end" font-size="11" fill="var(--fg-muted)">0</text>
+        <rect x="175" y="{y_base}" width="110" height="{h_base}" rx="6" fill="var(--fg-block)" />
+        <text x="230" y="{max(18, y_base - 8)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg-block)">{base:,.3f} JOD</text>
+        <text x="230" y="176" text-anchor="middle" font-size="12" fill="var(--fg-muted)">Legacy Baseline</text>
+        <rect x="375" y="{y_curr}" width="110" height="{h_curr}" rx="6" fill="{curr_color}" />
+        <text x="430" y="{max(18, y_curr - 8)}" text-anchor="middle" font-size="12" font-weight="700" fill="{curr_color}">{curr:,.3f} JOD</text>
+        <text x="430" y="176" text-anchor="middle" font-size="12" fill="var(--fg-muted)">Current Signer Loss</text>
       </svg>
     </div>
     """
 
 
 def decision_bars_html(decisions: list[dict[str, Any]], *, window_label: str = "last 100") -> str:
-    """Render horizontal semantic progress bars for decision counts."""
-    counts = Counter(str(d.get("decision", "UNKNOWN")) for d in decisions)
-    total = max(sum(counts.values()), 1)
+    """Render horizontal semantic progress bars for guard decisions (excluding admin rows)."""
+    valid_decisions = [
+        d for d in decisions if str(d.get("decision", "")) in {"ALLOW", "HOLD", "BLOCK", "FREEZE"}
+    ]
+    counts = Counter(str(d.get("decision")) for d in valid_decisions)
+    total = max(len(valid_decisions), 1)
     specs = [
-        ("BLOCK", "✕ BLOCK", "var(--fg-block)"),
-        ("ALLOW", "✓ ALLOW", "var(--fg-allow)"),
-        ("HOLD", "⏸ HOLD", "var(--fg-hold)"),
-        ("FREEZE", "❄ FREEZE", "var(--fg-freeze)"),
+        ("BLOCK", "✕", "BLOCK", "fg-color-block", "var(--fg-block)"),
+        ("ALLOW", "✓", "ALLOW", "fg-color-allow", "var(--fg-allow)"),
+        ("HOLD", "⏸", "HOLD", "fg-color-hold", "var(--fg-hold)"),
+        ("FREEZE", "❄", "FREEZE", "fg-color-freeze", "var(--fg-freeze)"),
     ]
     rows: list[str] = []
-    for key, label, color in specs:
+    for key, icon, label, cls, color in specs:
         val = counts.get(key, 0)
-        pct = int((val / total) * 100) if decisions else 0
+        pct = int((val / total) * 100) if valid_decisions else 0
         rows.append(
             f'<div class="fg-bar-row">'
             f'  <div class="fg-bar-label">'
-            f'    <span style="font-weight:600;color:{color}">{label}</span>'
+            f'    <span class="fg-bar-name {cls}"><span aria-hidden="true">{icon}</span> {label}</span>'
             f'    <span class="fg-mono-val">{val:,}</span>'
             f"  </div>"
-            f'  <div class="fg-bar-track">'
+            f'  <div class="fg-bar-track" role="progressbar" aria-label="{label}" aria-valuenow="{pct}" aria-valuemin="0" aria-valuemax="100">'
             f'    <div class="fg-bar-fill" style="width:{pct}%;background:{color}"></div>'
             f"  </div>"
             f"</div>"
@@ -264,49 +316,66 @@ def decision_bars_html(decisions: list[dict[str, Any]], *, window_label: str = "
     return (
         f'<div class="fg-card">'
         f'  <div class="fg-card-head">'
-        f'    <span class="fg-card-title">Decision Breakdown ({_esc(window_label)})</span>'
-        f'    <span class="fg-card-meta">{len(decisions):,} decisions</span>'
+        f'    <h2 class="fg-card-title">Decision Breakdown ({_esc(window_label)})</h2>'
+        f'    <span class="fg-card-meta">{len(valid_decisions):,} decisions</span>'
         f"  </div>"
         f"  {''.join(rows)}"
         f'  <div class="fg-note-foot">'
-        f"    The AI model can only add <code>HOLD</code> and never issues <code>BLOCK</code> on its own."
+        f"    Anomaly models only add <code>HOLD</code> for review and never issue <code>BLOCK</code> alone."
         f"  </div>"
         f"</div>"
     )
 
 
 def attack_feed_html(events: list[dict[str, Any]]) -> str:
-    """Render escaped compact monospace rows showing adversary attack outcomes."""
+    """Render an accessible scrollable table of adversary attack outcomes."""
     if not events:
         return (
-            '<div class="atk-card" style="text-align:center;color:var(--atk-muted);padding:2rem">'
+            '<div class="fg-empty">'
             "No attack attempts launched yet. Select a target and click Launch Unauthorized Attack."
             "</div>"
         )
-    header = (
-        '<div class="atk-feed-row" style="color:var(--atk-muted);font-weight:700">'
-        "<span>TIME</span><span>TARGET</span><span>CHANNEL</span>"
-        "<span>AMOUNT</span><span>RESULT</span><span>REASON / DETAIL</span>"
-        "</div>"
-    )
+    shown = events[:40]
     rows: list[str] = []
-    for ev in events[:40]:
+    for ev in shown:
         dec = str(ev.get("decision", "ERROR"))
         if dec == "SIGNED":
-            cls, icon = "atk-pill-signed", "▲"
-        elif dec in {"BLOCK", "HOLD", "FREEZE", "REJECTED"}:
-            cls, icon = "atk-pill-blocked", "🛡"
+            cls, icon = "fg-pill-signed", "▲"
+        elif dec == "HOLD":
+            cls, icon = "fg-pill-hold", "⏸"
+        elif dec in {"BLOCK", "FREEZE", "REJECTED"}:
+            cls, icon = "fg-pill-blocked", "🛡"
         else:
-            cls, icon = "atk-pill-error", "✕"
+            cls, icon = "fg-pill-error", "✕"
         reason_esc = _esc(ev.get("reason", "—"))
+        amt_str = format_jod(ev.get("amount_jod", "0"))
         rows.append(
-            f'<div class="atk-feed-row">'
-            f'<span style="color:var(--atk-muted)">{_esc(ev.get("ts", ""))}</span>'
-            f"<span>{_esc(ev.get('target', ''))}</span>"
-            f"<span>{_esc(ev.get('channel', ''))}</span>"
-            f"<span>{_esc(ev.get('amount_jod', '0'))} JOD</span>"
-            f'<span class="{cls}">{icon} {_esc(dec)}</span>'
-            f'<span title="{reason_esc}" style="color:var(--atk-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{reason_esc}</span>'
-            f"</div>"
+            f"<tr>"
+            f"<td>{_esc(ev.get('ts', ''))}</td>"
+            f"<td>{_esc(ev.get('target', ''))}</td>"
+            f"<td>{_esc(str(ev.get('channel', '')).upper())}</td>"
+            f"<td>{_esc(amt_str)}</td>"
+            f'<td class="{cls}"><span aria-hidden="true">{icon}</span> {_esc(dec)}</td>'
+            f'<td title="{reason_esc}">{reason_esc}</td>'
+            f"</tr>"
         )
-    return f'<div class="atk-card" style="padding:0.25rem 0.5rem">{header}{"".join(rows)}</div>'
+    trunc_note = (
+        f'<div class="fg-kpi-note">Showing latest {len(shown)} of {len(events)} attempts.</div>'
+        if len(events) > 40
+        else ""
+    )
+    return (
+        '<div class="fg-card">'
+        '  <div class="fg-table-wrap">'
+        '    <table class="fg-feed-table">'
+        "      <thead><tr>"
+        '        <th scope="col">Time (UTC)</th><th scope="col">Target</th>'
+        '        <th scope="col">Channel</th><th scope="col">Amount</th>'
+        '        <th scope="col">Result</th><th scope="col">Detail</th>'
+        "      </tr></thead>"
+        f"      <tbody>{''.join(rows)}</tbody>"
+        "    </table>"
+        "  </div>"
+        f"  {trunc_note}"
+        "</div>"
+    )
