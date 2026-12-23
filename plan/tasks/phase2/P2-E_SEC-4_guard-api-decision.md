@@ -1,44 +1,44 @@
-# P2-E · واجهة الحارس ومنطق القرار
+# P2-E · Guard API & Decision Logic
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-4 (ثائر) |
-| **المرحلة** | 2: الهجوم والحارس الحتمي (21 تشرين الثاني ليلاً حتى 22 تشرين الثاني 14:00) |
-| **البوابة التي تخدمها** | G2 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec4/guard-api` |
-| **يعتمد على** | P2-B، و`provenance.py` من P2-C، وP1-D، وP1-E، وP0-H |
+| **Responsible Member** | SEC-4 (Thaer) |
+| **Phase** | 2: Attack & Deterministic Guard (November 21 night to November 22 14:00) |
+| **Gate** | G2 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec4/guard-api` |
+| **Depends On** | P2-B, `provenance.py` from P2-C, P1-D, P1-E, and P0-H |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P2-B** · السياسات وآلة الحالات ومنع التكرار (SEC-2) مدمجة في `main`. الملف: `phase2/P2-B_SEC-2_state-machine.md`
-- [ ] **P2-C** · mTLS وإثبات المصدر (SEC-1) مدمجة في `main`. الملف: `phase2/P2-C_SEC-1_mtls-provenance.md`
-- [ ] **P1-D** · سجل التدقيق المتسلسل (SEC-3) مدمجة في `main`. الملف: `phase1/P1-D_SEC-3_audit-log.md`
-- [ ] **P1-E** · قاطع الدائرة بالحدود الثابتة (SEC-3) مدمجة في `main`. الملف: `phase1/P1-E_SEC-3_breaker-static.md`
-- [ ] **P0-H** · واجهة النموذج والنسخة الوهمية (AI-3) مدمجة في `main`. الملف: `phase0/P0-H_AI-3_anomaly-interface.md`
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P2-B** · Policies, State Machine & Deduplication (SEC-2) is merged into `main`. File: `phase2/P2-B_SEC-2_state-machine.md`
+- [ ] **P2-C** · mTLS & Provenance (SEC-1) is merged into `main`. File: `phase2/P2-C_SEC-1_mtls-provenance.md`
+- [ ] **P1-D** · Hash-Chained Audit Log (SEC-3) is merged into `main`. File: `phase1/P1-D_SEC-3_audit-log.md`
+- [ ] **P1-E** · Circuit Breaker (Static Thresholds) (SEC-3) is merged into `main`. File: `phase1/P1-E_SEC-3_breaker-static.md`
+- [ ] **P0-H** · Anomaly Interface & Dummy Implementation (AI-3) is merged into `main`. File: `phase0/P0-H_AI-3_anomaly-interface.md`
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec4/guard-api
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P2-E: واجهة الحارس ومنطق القرار`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P2-E: Guard API & Decision Logic`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -91,14 +91,14 @@ tests/unit/test_reasons.py, tests/integration/test_guard_flow.py):
 
 Tests: unit tests for decision ordering with fakes (e.g. untrusted source short-circuits before
 state machine; exception -> BLOCK; audit written for every outcome). Integration: normal payment
-through the guard in guarded mode settles; payment without approval -> BLOCK with Arabic reason.
+through the guard in guarded mode settles; payment without approval -> BLOCK with reason.
 
 Verify: pytest tests/unit/test_decision.py tests/unit/test_reasons.py
         SIGNER_MODE=guarded make up && pytest -m integration tests/integration/test_guard_flow.py
         make guarded  (replay must be blocked on the first request)
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 pytest tests/unit/test_decision.py tests/unit/test_reasons.py
@@ -106,14 +106,14 @@ pytest tests/unit/test_decision.py tests/unit/test_reasons.py
         make guarded  (replay must be blocked on the first request)
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P2-D** · بوابة التوقيع بالوضع المحمي (SEC-1)
-- **P2-F** · العمليات الحساسة وقائمة المراجعة وربط قاطع الدائرة (SEC-3)
-- **P2-J** · هيكل لوحة المراقبة (AI-1)
+- **P2-D** · Signing Gateway (Guarded Mode) (SEC-1)
+- **P2-F** · Sensitive Ops, Review Queue & Breaker Integration (SEC-3)
+- **P2-J** · Dashboard Skeleton (AI-1)
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

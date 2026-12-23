@@ -1,43 +1,43 @@
-# P2-J · هيكل لوحة المراقبة
+# P2-J · Dashboard Skeleton
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | AI-1 |
-| **المرحلة** | 2: الهجوم والحارس الحتمي (21 تشرين الثاني ليلاً حتى 22 تشرين الثاني 14:00) |
-| **البوابة التي تخدمها** | G2 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `ai1/dashboard` |
-| **يعتمد على** | P1-A، P1-C. وواجهة `/decisions` من P2-E عند دمجها |
+| **Responsible Member** | AI-1 |
+| **Phase** | 2: Attack & Deterministic Guard (November 21 night to November 22 14:00) |
+| **Gate** | G2 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `ai1/dashboard` |
+| **Depends On** | P1-A, P1-C, and `/decisions` from P2-E once merged |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P1-A** · خدمات البنك ومسجّل الأحداث (M1) (SEC-4 (ثائر)) مدمجة في `main`. الملف: `phase1/P1-A_SEC-4_bank-services.md`
-- [ ] **P1-C** · بوابة التوقيع بالوضع القديم (SEC-1) مدمجة في `main`. الملف: `phase1/P1-C_SEC-1_signer-legacy.md`
-- [ ] **P2-E** · واجهة الحارس ومنطق القرار (SEC-4 (ثائر)) مدمجة في `main`. الملف: `phase2/P2-E_SEC-4_guard-api-decision.md`
-- [ ] ملاحظة: P1-A، P1-C. وواجهة `/decisions` من P2-E عند دمجها
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P1-A** · Bank Services & Event Logger (M1) (SEC-4 (Thaer)) is merged into `main`. File: `phase1/P1-A_SEC-4_bank-services.md`
+- [ ] **P1-C** · Signing Gateway (Legacy Mode) (SEC-1) is merged into `main`. File: `phase1/P1-C_SEC-1_signer-legacy.md`
+- [ ] **P2-E** · Guard API & Decision Logic (SEC-4 (Thaer)) is merged into `main`. File: `phase2/P2-E_SEC-4_guard-api-decision.md`
+- [ ] Note: P1-A, P1-C, and `/decisions` from P2-E once merged
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b ai1/dashboard
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P2-J: هيكل لوحة المراقبة`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P2-J: Dashboard Skeleton`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -71,16 +71,14 @@ MY TASK:
 Task (AI-1, files you own: dashboard/app.py, dashboard/components/*.py, dashboard/Dockerfile,
 docker-compose.yml entry for dashboard):
 
-Build a Streamlit dashboard in Arabic, right-to-left (inject CSS: direction: rtl; text-align:
-right; use a font that supports Arabic such as "Noto Kufi Arabic" bundled locally — no internet at
-runtime). Auto-refresh every 1 s (streamlit autorefresh via st.rerun with a timer, no external
-component that needs internet).
+Build a Streamlit dashboard (no internet required at runtime). Auto-refresh every 1 s
+(streamlit autorefresh via st.rerun with a timer, no external component that needs internet).
 Version 1 (this task):
-- Mode banner: "الوضع: بدون حارس" (red) or "الوضع: محمي بالحارس" (green) from env SIGNER_MODE.
-- Big counters: «المبلغ المسروق» (signer /stats loss_jod), «المبلغ الذي تمت حمايته»
-  (sum of amounts in BLOCK/FREEZE decisions), «عدد العمليات».
+- Mode banner: "Mode: Unguarded" (red) or "Mode: Guarded" (green) from env SIGNER_MODE.
+- Big counters: "Stolen amount" (signer /stats loss_jod), "Protected amount"
+  (sum of amounts in BLOCK/FREEZE decisions), "Total operations".
 - Live table of the last 50 decisions from guard GET /decisions (time, service, channel, amount,
-  decision colored ALLOW green / HOLD amber / BLOCK red / FREEZE dark red, Arabic reason).
+  decision colored ALLOW green / HOLD amber / BLOCK red / FREEZE dark red, reason).
   If the guard is not running (legacy mode), show the last 50 ledger rows instead.
 Read-only DB access with the dashboard_ro role. Format amounts as JOD with thousands separators.
 
@@ -88,19 +86,19 @@ Verify: make up && open http://localhost:8501 while normal_day.py runs; take a s
 docs/figures/dashboard_v1.png.
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 make up && open http://localhost:8501 while normal_day.py runs; take a screenshot to
 docs/figures/dashboard_v1.png.
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P4-D** · إكمال لوحة المراقبة (AI-1)
+- **P4-D** · Finalize Dashboard (AI-1)
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

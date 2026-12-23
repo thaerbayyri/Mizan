@@ -1,36 +1,36 @@
-# دليل التثبيت والتشغيل (Setup & Docker Guide)
+# Setup & Docker Guide
 
-هذا الدليل لكل أعضاء الفريق ولوكلاء البرمجة (AI agents). اتبعه بالترتيب على جهاز جديد. الأوامر مكتوبة لـ PowerShell على Windows، ومعها البديل لـ Linux/macOS عند الاختلاف.
+This guide is for all team members and AI coding agents. Follow it in order on a new machine. Commands are shown for PowerShell on Windows, with Linux/macOS alternatives where they differ.
 
-> **للوكيل (AI agent):** اقرأ هذا الملف قبل تشغيل أي أمر. لا تشغّل `docker compose down -v` ولا تحذف volumes إلا إذا طلب المستخدم ذلك صراحة، لأنه يمسح قاعدة البيانات. شغّل الاختبارات بـ `python -P -m pytest` حتى تطابق CI.
+> **For AI agents:** Read this file before running any command. Never run `docker compose down -v` or delete volumes unless the user explicitly asks, because it wipes the database. Run tests with `python -P -m pytest` to match CI.
 
 ---
 
-## 1. المتطلبات
+## 1. Prerequisites
 
-| الأداة | الإصدار | ملاحظات |
+| Tool | Version | Notes |
 | --- | --- | --- |
-| Git | أي إصدار حديث | [git-scm.com](https://git-scm.com) |
-| Python | **3.11** بالضبط | الإصدارات الأحدث غير مختبرة. تحقق: `python --version` |
-| Docker Desktop | Docker 29+ و Compose v2 | يجب أن يكون **قيد التشغيل** قبل أي أمر `docker`. تحقق: `docker compose version` |
-| GNU Make | اختياري | غير موجود افتراضياً على Windows. كل أمر `make` له مقابل `docker compose` في القسم 6 |
+| Git | Any recent version | [git-scm.com](https://git-scm.com) |
+| Python | **3.11** exactly | Newer versions are untested. Check: `python --version` |
+| Docker Desktop | Docker 29+ and Compose v2 | Must be **running** before any `docker` command. Check: `docker compose version` |
+| GNU Make | Optional | Not installed by default on Windows. Every `make` command has a `docker compose` equivalent in Section 6 |
 
-الموارد المقترحة لـ Docker Desktop: 4 GB RAM على الأقل، و 6 GB مساحة للصور (الصور الأربع حوالي 2.4 GB).
+Recommended Docker Desktop resources: at least 4 GB RAM and 6 GB disk space for images (the four images total roughly 2.4 GB).
 
-## 2. تنزيل المشروع
+## 2. Clone the Repository
 
 ```powershell
 git clone https://github.com/thaerbayyri/Mizan.git
 cd Mizan
 ```
 
-إذا ظهر الخطأ `detected dubious ownership` (يحدث على أقراص لا تسجّل الملكية مثل بعض الأقراص الخارجية)، شغّل الأمر الذي يقترحه git مع مسار مجلدك:
+If you see `detected dubious ownership` (common on drives that don't record ownership, such as some external drives), run the command git suggests with your folder path:
 
 ```powershell
 git config --global --add safe.directory D:/Mizan
 ```
 
-## 3. ملف الإعدادات `.env`
+## 3. Environment File `.env`
 
 ```powershell
 Copy-Item .env.example .env
@@ -38,19 +38,19 @@ Copy-Item .env.example .env
 
 Linux/macOS: `cp .env.example .env`
 
-| المتغير | القيمة الافتراضية | المعنى |
+| Variable | Default | Meaning |
 | --- | --- | --- |
-| `POSTGRES_USER` | `flowguard` | مستخدم قاعدة البيانات |
-| `POSTGRES_PASSWORD` | `change-me-local-only` | كلمة مرور محلية فقط، للتجربة |
-| `POSTGRES_DB` | `flowguard` | اسم قاعدة البيانات |
-| `REDIS_URL` | `redis://localhost:6379/0` | عنوان Redis من جهازك |
-| `SIGNER_MODE` | `legacy` | `legacy` بدون حارس (خط الأساس)، `guarded` مع الحارس |
+| `POSTGRES_USER` | `flowguard` | Database user |
+| `POSTGRES_PASSWORD` | `change-me-local-only` | Local-only password for development |
+| `POSTGRES_DB` | `flowguard` | Database name |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis URL from the host |
+| `SIGNER_MODE` | `legacy` | `legacy` without guard (baseline), `guarded` with guard |
 
-الملف `.env` مستثنى من git. لا ترفعه، ولا تضع فيه أسراراً حقيقية.
+`.env` is gitignored. Never commit it and never put real secrets in it.
 
-## 4. بيئة Python للتطوير المحلي
+## 4. Python Environment for Local Development
 
-لازمة لتشغيل الاختبارات و ruff على جهازك (الحاويات لا تحتاجها).
+Required to run tests and ruff locally (containers do not need it).
 
 ```powershell
 python -m venv .venv
@@ -67,85 +67,85 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-إذا رفض PowerShell تشغيل `Activate.ps1`، شغّل مرة واحدة: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+If PowerShell blocks `Activate.ps1`, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-`pip install -e ".[dev]"` يثبّت كل مكتبات المشروع من `pyproject.toml` ومعها أدوات التطوير: pytest و pytest-asyncio و fakeredis و ruff و locust.
+`pip install -e ".[dev]"` installs all project libraries from `pyproject.toml` plus dev tools: pytest, pytest-asyncio, fakeredis, ruff, and locust.
 
-## 5. الاختبارات والفحص
+## 5. Tests and Linting
 
 ```powershell
-python -P -m pytest -m "not integration"     # كل اختبارات الوحدات، بنفس طريقة CI
-python -P -m pytest tests/unit/test_contracts.py::test_event_example_is_valid   # اختبار واحد
-python -m ruff check .                        # الفحص
-python -m ruff format --check .               # التنسيق (للإصلاح: python -m ruff format .)
+python -P -m pytest -m "not integration"     # All unit tests, matching CI
+python -P -m pytest tests/unit/test_contracts.py::test_event_example_is_valid   # Single test
+python -m ruff check .                        # Lint
+python -m ruff format --check .               # Formatting check (fix with: python -m ruff format .)
 ```
 
-- `-P` يمنع Python من إضافة المجلد الحالي لمسار الاستيراد، فتظهر نفس أخطاء CI عندك قبل أن ترفع.
-- الاختبارات التي تحتاج Docker تُعلَّم بـ `@pytest.mark.integration` وتُشغَّل بـ `python -P -m pytest -m integration` بعد تشغيل الحاويات.
-- CI على GitHub (`.github/workflows/ci.yml`) يشغّل ruff والاختبارات على كل PR. لا يُدمج PR إلا إذا نجح.
+- `-P` prevents Python from adding the current directory to `sys.path`, so CI import issues show up locally before pushing.
+- Tests requiring Docker are marked `@pytest.mark.integration` and run with `python -P -m pytest -m integration` after containers are up.
+- GitHub CI (`.github/workflows/ci.yml`) runs ruff and tests on every PR. No PR merges unless CI passes.
 
-## 6. Docker: التشغيل اليومي
+## 6. Docker: Daily Operations
 
-| المطلوب | بـ make | بدون make (PowerShell) |
+| Task | With `make` | Without `make` (PowerShell) |
 | --- | --- | --- |
-| بناء كل الصور | `make build` | `docker compose --profile attack build` |
-| تشغيل كل الخدمات | `make up` | `docker compose up -d --build` |
-| حالة الحاويات | `make ps` | `docker compose --profile attack ps` |
-| السجلات (logs) | `make logs` | `docker compose logs -f` أو `docker compose logs -f guard` |
-| تشغيل المهاجم | `make attack-up` | `docker compose --profile attack up -d --build rogue` |
-| تشغيل المحاكي مرة واحدة | — | `docker compose --profile sim run --rm simulator` |
-| إيقاف كل شيء (البيانات تبقى) | `make down` | `docker compose --profile attack --profile sim down` |
-| تنزيل الصور الجاهزة مسبقاً | `make prefetch` | `docker compose --profile attack pull --ignore-buildable` |
+| Build all images | `make build` | `docker compose --profile attack build` |
+| Start all services | `make up` | `docker compose up -d --build` |
+| Container status | `make ps` | `docker compose --profile attack ps` |
+| Logs | `make logs` | `docker compose logs -f` or `docker compose logs -f guard` |
+| Start attacker | `make attack-up` | `docker compose --profile attack up -d --build rogue` |
+| Run simulator once | — | `docker compose --profile sim run --rm simulator` |
+| Stop everything (keeps data) | `make down` | `docker compose --profile attack --profile sim down` |
+| Pre-pull base images | `make prefetch` | `docker compose --profile attack pull --ignore-buildable` |
 
-أول `up` يأخذ عدة دقائق لأنه يبني الصور. بعدها يكون سريعاً. انتظر حوالي دقيقة حتى تصبح كل الحاويات `healthy` في `docker compose ps`.
+The first `up` takes several minutes to build images; subsequent runs are fast. Wait about a minute until every container reports `healthy` in `docker compose ps`.
 
-**تصفير قاعدة البيانات (يمسح كل البيانات):** `docker compose down -v`. استخدمه فقط عندما تغيّر `infra/sql/init.sql`، لأن Postgres يقرأ هذا الملف عند أول تشغيل فقط.
+**Reset database (wipes all data):** `docker compose down -v`. Use only when changing `infra/sql/init.sql`, because Postgres reads that file only on first initialization.
 
-## 7. الخدمات والمنافذ
+## 7. Services and Ports
 
-| الخدمة | الصورة | الشبكات | من جهازك | المسؤول |
+| Service | Image | Networks | From Host | Owner |
 | --- | --- | --- | --- | --- |
-| redis | `redis:7` | الاثنتان | `localhost:6379` | SEC-3 |
-| postgres | `postgres:16` | الاثنتان | `localhost:5432` | SEC-3 |
-| payments_svc | bank | bank_net، guard_internal | http://localhost:8001/health | SEC-4 (thaer) |
-| approvals_svc | bank | bank_net | داخلي فقط | SEC-4 (thaer) |
-| limits_svc | bank | bank_net | داخلي فقط | SEC-4 (thaer) |
-| payroll_svc | bank | bank_net، guard_internal | داخلي فقط | SEC-2 (omar) |
-| signer_gateway | bank | bank_net | داخلي فقط | SEC-1 (omar) |
-| signer_nginx | `nginx:1.27-alpine` | الاثنتان | داخلي فقط (8443) | SEC-1 (omar) |
-| docker-proxy | `tecnativa/docker-socket-proxy` | guard_internal | داخلي فقط | SEC-1 (omar) |
-| guard | guard | guard_internal **فقط** | عبر guard_nginx | SEC-4 (thaer) |
-| guard_nginx | `nginx:1.27-alpine` | الاثنتان | http://localhost:8443/health | SEC-1 (omar) |
-| dashboard | dashboard | الاثنتان | http://localhost:8501/health | AI-1 (tema) |
-| simulator | bank | bank_net | profile `sim`، مرة واحدة | AI-1 (tema) |
-| rogue | rogue (alpine) | الاثنتان | profile `attack` | SEC-4 (thaer) |
+| redis | `redis:7` | Both | `localhost:6379` | SEC-3 |
+| postgres | `postgres:16` | Both | `localhost:5432` | SEC-3 |
+| payments_svc | bank | bank_net, guard_internal | http://localhost:8001/health | SEC-4 (thaer) |
+| approvals_svc | bank | bank_net | Internal only | SEC-4 (thaer) |
+| limits_svc | bank | bank_net | Internal only | SEC-4 (thaer) |
+| payroll_svc | bank | bank_net, guard_internal | Internal only | SEC-2 (omar) |
+| signer_gateway | bank | bank_net | Internal only | SEC-1 (omar) |
+| signer_nginx | `nginx:1.27-alpine` | Both | Internal only (8443) | SEC-1 (omar) |
+| docker-proxy | `tecnativa/docker-socket-proxy` | guard_internal | Internal only | SEC-1 (omar) |
+| guard | guard | guard_internal **only** | via guard_nginx | SEC-4 (thaer) |
+| guard_nginx | `nginx:1.27-alpine` | Both | http://localhost:8443/health | SEC-1 (omar) |
+| dashboard | dashboard | Both | http://localhost:8501/health | AI-1 (tema) |
+| simulator | bank | bank_net | profile `sim`, one-shot | AI-1 (tema) |
+| rogue | rogue (alpine) | Both | profile `attack` | SEC-4 (thaer) |
 
-**قاعدة العزل:** الحارس على شبكة `guard_internal` وحدها، ولا يصل إليه أحد إلا عبر `guard_nginx`. هذا جزء من التصميم الأمني، فلا تضف `guard` إلى `bank_net`.
+**Isolation rule:** The guard lives exclusively on `guard_internal` and is reachable only through `guard_nginx`. This is a core security invariant — never attach `guard` to `bank_net`.
 
-## 8. الصور (images)
+## 8. Images
 
-| الصورة | Dockerfile | المكتبات | الحجم التقريبي |
+| Image | Dockerfile | Libraries | Approx. Size |
 | --- | --- | --- | --- |
 | `flowguard/bank:dev` | `bank/Dockerfile` | `infra/docker/requirements-bank.txt` | 300 MB |
-| `flowguard/guard:dev` | `guard/Dockerfile` | `requirements-guard.txt` (+ numpy، pandas، scikit-learn) | 1 GB |
+| `flowguard/guard:dev` | `guard/Dockerfile` | `requirements-guard.txt` (+ numpy, pandas, scikit-learn) | 1 GB |
 | `flowguard/dashboard:dev` | `dashboard/Dockerfile` | `requirements-dashboard.txt` (+ streamlit) | 900 MB |
-| `flowguard/rogue:dev` | `simulator/attacks/rogue/Dockerfile` | fastapi، uvicorn، httpx فقط | 120 MB |
+| `flowguard/rogue:dev` | `simulator/attacks/rogue/Dockerfile` | fastapi, uvicorn, httpx only | 120 MB |
 
-- كل الصور تُبنى من جذر المستودع، والملف `.dockerignore` يستثني `.env` و `infra/secrets` و `plan` و `docs`.
-- صور bank و guard و dashboard تعمل بمستخدم غير root (uid 10001).
-- صورة rogue مختلفة عمداً (أساس alpine) حتى لا تطابق بصمتها قائمة الصور المعتمدة أبداً.
-- **إصدارات المكتبات مثبّتة.** إذا أضفت مكتبة أو غيّرت إصداراً: عدّل ملف `infra/docker/requirements-*.txt` المناسب، وأضفها إلى `pyproject.toml` أيضاً، ثم ابنِ بدون cache وتأكد أن البناء ينجح:
+- All images build from the repo root; `.dockerignore` excludes `.env`, `infra/secrets`, `plan`, and `docs`.
+- Bank, guard, and dashboard images run as a non-root user (UID 10001).
+- The `rogue` image is deliberately different (alpine base) so its digest can never match the pinned allowlist.
+- **Dependencies are pinned.** If you add or bump a dependency, update both the matching `infra/docker/requirements-*.txt` file and `pyproject.toml`, then verify with `--no-cache`:
 
 ```powershell
 docker compose --profile attack build --no-cache
 ```
 
-## 9. استبدال الخدمة المؤقتة بالخدمة الحقيقية
+## 9. Replacing Placeholder Services with Real Services
 
-كل حاوية تشغّل الآن `infra/docker/placeholder.py`، وهي ترد على `GET /health` فقط. عندما تكتب خدمتك الحقيقية:
+Each container currently runs `infra/docker/placeholder.py`, which only serves `GET /health`. When you implement your real service:
 
-1. اكتب التطبيق في ملفك، مثلاً `bank/payments_svc.py`، وفيه كائن FastAPI اسمه `app` ومسار `/health` يرجع 200.
-2. في `docker-compose.yml`، أضف إلى مدخل خدمتك فقط:
+1. Implement the FastAPI app in your file (e.g., `bank/payments_svc.py`) with an `app` object and a `/health` route returning 200.
+2. In `docker-compose.yml`, add `command:` to your service entry only:
 
 ```yaml
   payments_svc:
@@ -153,35 +153,35 @@ docker compose --profile attack build --no-cache
     command: ["uvicorn", "bank.payments_svc:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-3. ابنِ وشغّل خدمتك وحدها: `docker compose up -d --build payments_svc`
-4. تحقق: `docker compose ps payments_svc` يجب أن تكون `healthy`.
+3. Build and start your service alone: `docker compose up -d --build payments_svc`
+4. Verify: `docker compose ps payments_svc` must show `healthy`.
 
-- **المنفذ الداخلي 8000** لكل خدمات Python، لأن فحص الصحة يطلب `http://localhost:8000/health`.
-- **اللوحة (tema):** Streamlit يعمل على 8501. غيّر `command` إلى `streamlit run dashboard/app.py --server.port 8501`، والمنفذ إلى `"8501:8501"`، وفحص الصحة إلى `http://localhost:8501/_stcore/health`.
-- **mTLS (omar، P2-C):** إعدادات nginx في `infra/nginx/guard.conf` و `signer.conf` حالياً HTTP عادي على 8443. أضف الشهادات من `infra/secrets/` وأضف `ssl_verify_client on`.
-- عدّل مدخل خدمتك أنت فقط في `docker-compose.yml`. أي تغيير في مدخل غيرك يُطلب من صاحبه.
+- **Internal port 8000** is used by all Python services because healthchecks hit `http://localhost:8000/health`.
+- **Dashboard (tema):** Streamlit runs on 8501. Set `command` to `streamlit run dashboard/app.py --server.port 8501`, ports to `"8501:8501"`, and healthcheck to `http://localhost:8501/_stcore/health`.
+- **mTLS (omar, P2-C):** `infra/nginx/guard.conf` and `signer.conf` start as plain HTTP on 8443. Add certs from `infra/secrets/` and enable `ssl_verify_client on`.
+- Edit only your own service entry in `docker-compose.yml`. Any change to another service requires asking its owner.
 
-## 10. حل المشكلات
+## 10. Troubleshooting
 
-| المشكلة | السبب | الحل |
+| Issue | Cause | Solution |
 | --- | --- | --- |
-| `failed to connect to the docker API ... dockerDesktopLinuxEngine` | Docker Desktop متوقف | شغّل Docker Desktop وانتظر حتى يجهز |
-| `env file ... .env not found` | لم تنسخ `.env` | القسم 3 |
-| `port is already allocated` | برنامج آخر يستخدم 5432 أو 6379 أو 8001 أو 8443 أو 8501 | أوقفه، أو غيّر المنفذ الأيسر في `ports:` على جهازك فقط |
-| nginx `unhealthy` | `localhost` داخل alpine يذهب إلى IPv6 | الفحص يستخدم `127.0.0.1`، فلا ترجعه إلى `localhost` |
-| فشل البناء أثناء `pip install` | إصدار غير متوافق | تأكد أن الإصدارات مثبّتة، ثم `build --no-cache` |
-| `ModuleNotFoundError: No module named 'bank'` | تشغيل pytest من خارج الجذر، أو إعداد قديم | شغّل من جذر المستودع بـ `python -P -m pytest`. الإعداد `pythonpath = ["."]` موجود في `pyproject.toml` |
-| `make: command not found` | Make غير مثبّت على Windows | استخدم أوامر القسم 6، أو ثبّته: `choco install make` أو عبر WSL |
-| الحاوية تعيد التشغيل باستمرار | خطأ في كود الخدمة | `docker compose logs <service>` لرؤية الخطأ |
-| تغيير `init.sql` لا يظهر | Postgres يقرؤه عند أول تشغيل فقط | `docker compose down -v` ثم `up` (يمسح البيانات) |
-| مشاكل نهايات الأسطر في السكربتات | CRLF على Windows | `.gitattributes` يفرض LF. بعد الاستنساخ لا تغيّر `core.autocrlf` |
+| `failed to connect to the docker API ... dockerDesktopLinuxEngine` | Docker Desktop is stopped | Start Docker Desktop and wait until ready |
+| `env file ... .env not found` | `.env` not copied | Section 3 |
+| `port is already allocated` | Another app is using 5432, 6379, 8001, 8443, or 8501 | Stop it, or change the host (left) port in `ports:` locally |
+| nginx `unhealthy` | `localhost` inside alpine resolves to IPv6 | Healthcheck uses `127.0.0.1` — do not switch back to `localhost` |
+| Build fails during `pip install` | Incompatible version | Ensure versions are pinned, then run `build --no-cache` |
+| `ModuleNotFoundError: No module named 'bank'` | Running pytest outside repo root or stale config | Run from repo root with `python -P -m pytest` (`pythonpath = ["."]` is in `pyproject.toml`) |
+| `make: command not found` | Make not installed on Windows | Use Section 6 commands, or install via `choco install make` / WSL |
+| Container keeps restarting | Error in service code | Check `docker compose logs <service>` |
+| Changes to `init.sql` not reflected | Postgres reads it only on first init | `docker compose down -v` then `up` (wipes data) |
+| Line-ending issues in scripts | CRLF on Windows | `.gitattributes` enforces LF; do not override `core.autocrlf` after cloning |
 
-## 11. سير العمل لكل مهمة
+## 11. Workflow Per Task
 
 1. `git checkout main && git pull`
-2. أنشئ فرعك باسم المهمة كما في ملفك `plan/<name>-tasks/TASKS.md`، مثلاً `git checkout -b sec1/certs`
-3. الصق `plan/<name>-tasks/ROLE_PROMPT.md` في وكيل البرمجة، ثم برومبت المهمة من `plan/tasks/phase*/`
-4. بعد التنفيذ شغّل: الاختبارات والفحص (القسم 5)، وإذا لمست Docker: `docker compose up -d --build` وتأكد أن كل الحاويات `healthy`
-5. ارفع الفرع وافتح PR إلى `main` بعنوان `P<n>-<x>: <المهمة>`، وانتظر نجاح CI
+2. Create your task branch as listed in `plan/<name>-tasks/TASKS.md`, e.g., `git checkout -b sec1/certs`
+3. Paste `plan/<name>-tasks/ROLE_PROMPT.md` into your coding agent, then the task prompt from `plan/tasks/phase*/`
+4. After implementation, run tests and lint (Section 5). If you touched Docker, run `docker compose up -d --build` and confirm all containers are `healthy`
+5. Push your branch and open a PR to `main` titled `P<n>-<x>: <task>`, and wait for CI to pass
 
-القواعد الكاملة لكل الوكلاء في [`AGENTS.md`](../AGENTS.md).
+Full rules for all agents are in [`AGENTS.md`](../AGENTS.md).

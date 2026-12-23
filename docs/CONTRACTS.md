@@ -115,8 +115,8 @@ Hour keys `"0"` to `"23"` are Asia/Amman hours; a missing hour means the breaker
 class AnomalyResult:
     score: float            # 0..1, higher is stranger
     is_anomalous: bool      # score >= threshold
-    top_factors: list[str]  # Arabic reasons, at most 3
-    model: str              # "markov" | "iforest" | "combined"
+    top_factors: list[str]  # English reasons, at most 3 (see docs/DECISIONS.md)
+    model: str              # "markov" | "iforest" | "combined" | "stub" | "error"
 
 def score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult: ...
 ```
@@ -125,7 +125,9 @@ Latency budget: under 10 ms. If it raises, the guard treats the result as unknow
 
 ## 5. Authorize request and response
 
-`AuthorizeRequest`: `payment_id: str`, `op_type: str`, `channel: str`, `amount_jod: str`, `service_id: str`.
+`AuthorizeRequest`: `payment_id: str`, `op_type: str`, `channel: str`, `amount_jod: str`, `service_id: str`, `account_id: str | None = None`, `beneficiary_id: str | None = None`.
+
+`X-Guard-Token` (Ed25519 signed payload): `payment_id`, `amount_jod`, `channel`, `op_type`, `account_id`, `beneficiary_id`, `decision` (`ALLOW`), `nonce`, `exp` (TTL `<= 30s`).
 
 `AuthorizeResponse`: `decision: ALLOW|HOLD|BLOCK|FREEZE`, `reason_codes: list[str]`, `reasons_ar: list[str]`, `reasons_en: list[str]`, `risk_score: float`, `latency_ms: float`.
 
@@ -157,6 +159,10 @@ Latency budget: under 10 ms. If it raises, the guard treats the result as unknow
 | NEW_BENEFICIARY_LARGE | مستفيد جديد بمبلغ كبير | New beneficiary with large amount | sensitive ops |
 | OFF_HOURS_LARGE | مبلغ كبير خارج ساعات العمل | Large amount outside business hours | sensitive ops |
 | GUARD_ERROR | خطأ داخلي في الحارس | Internal guard error | decision |
+| UNAUTHORIZED_EMITTER | جهة إصدار حدث غير مصرح لها | Unauthorized event emitter | state machine |
+| DUAL_APPROVAL_MISSING | الموافقة الثنائية مطلوبة ولم تكتمل | Dual approval required but missing | state machine |
+| CHAIN_MISMATCH | عدم تطابق بيانات سلسلة الأحداث | Event chain field mismatch | state machine |
+| OP_NOT_ALLOWED | نوع العملية غير مسموح لهذه الخدمة | Operation type not allowed for service | provenance |
 
 ## 7. Change process
 

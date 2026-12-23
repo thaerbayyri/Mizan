@@ -3,7 +3,7 @@
 Paste this at the start of every Claude Code (or other agent) session, then paste the task prompt from the task file.
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent guard
+You are working on "Flow Guard", a hackathon prototype: an independent guard
 service in front of a bank signing gateway.
 
 I am jodi, role: AI. My tracks: AI-2, AI-3.

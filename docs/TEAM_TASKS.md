@@ -1,39 +1,39 @@
-# حارس تسلسل العمليات: توزيع المهام التفصيلي
+# Flow Guard: Detailed Task Distribution
 
-آخر تحديث: 21 تشرين الثاني 2026 · @bmt
+Last updated: Nov 21, 2026 · @bmt
 
-هذا الملف مرجع كل عضو: ماذا يبني، أين يكتب الكود، ماذا يستلم من غيره، ماذا يسلّم، ومتى تُعتبر مهمته منتهية. المواصفات التقنية الكاملة في `flow-guard-claude-code-prompt.md`، وإذا تعارض هذا الملف معها فالمواصفات هي المرجع.
+This document is each member's reference: what to build, where to write the code, what to receive from others, what to hand over, and when a task is done. The full technical specification is in `flow-guard-claude-code-prompt.md`; if this file conflicts with it, the spec wins.
 
 ---
 
-## 0. قواعد العمل للجميع
+## 0. Ground Rules for Everyone
 
-- **الفروع:** كل عضو يعمل على فرع باسمه، مثل `ai/data` أو `sec/provenance`، ويفتح Pull Request إلى `main`. لا يُدمج PR قبل أن تنجح `make test`، وقبل أن يراجعه عضو آخر.
-- **الكود:**
-  - Python 3.11 مع type hints.
-  - كل قاعدة دالة صغيرة نقية (pure function) يمكن اختبارها بدون Docker.
-  - `ruff` نظيف قبل أي commit.
-- **تثبيت العشوائية:** أي كود فيه عشوائية يأخذ `--seed`، والقيمة الافتراضية 42.
-- **الأسرار:** المفاتيح والشهادات لا تدخل git أبداً. تُولَّد في `infra/secrets/`، وهذا المجلد في `.gitignore`.
-- **التعطّل:** من يتعطل أكثر من ساعة يكتب في مجموعة الفريق بالصيغة: ما المشكلة، وماذا جرّب، وماذا يحتاج.
-- **الأرقام:** كل رقم يظهر في الشرائح يجب أن يكون ناتجاً عن سكربت في `scripts/` يمكن إعادة تشغيله. لا أرقام مكتوبة باليد.
+- **Branches:** Each member works on a feature branch (e.g., `ai/data`, `sec/provenance`) and opens a Pull Request to `main`. No PR merges until `make test` passes and another member reviews it.
+- **Code:**
+  - Python 3.11 with type hints.
+  - Every rule is a small pure function testable without Docker.
+  - `ruff` clean before every commit.
+- **Determinism:** Any random code accepts `--seed` (default `42`).
+- **Secrets:** Keys and certificates never enter git. They are generated into `infra/secrets/`, which is in `.gitignore`.
+- **Blockers:** If blocked for more than an hour, post in the team chat with: what the problem is, what you tried, and what you need.
+- **Numbers:** Every number shown in slides must come from a re-runnable script under `scripts/`. No hand-typed numbers.
 
-### الجدول الزمني
+### Schedule
 
-| التاريخ | المطلوب |
+| Date | Deliverable |
 | --- | --- |
-| 21 تشرين الثاني (اليوم) | العقود المشتركة في القسم 1 تُعتمد قبل الظهر. الضوابط الحتمية تكتمل. فريق الذكاء الاصطناعي يجهّز البيانات. |
-| 22 تشرين الثاني | النماذج مدرّبة ومدمجة في الحارس. هجوم Binance يُمنع من أول طلب. |
-| 23 تشرين الثاني | كل السيناريوهات الـ 12 تنجح، والمقاييس الأربعة محسوبة. |
-| 24 تشرين الثاني | اللوحة، والشرائح الثلاث، وفيديو العرض الاحتياطي، وتجربة عرض كاملة. |
+| Nov 21 (Today) | Shared contracts in Section 1 frozen before noon. Deterministic controls complete. AI team prepares data. |
+| Nov 22 | Models trained and integrated into the guard. Binance replay attack blocked from the first request. |
+| Nov 23 | All 12 scenarios pass, and all 4 metrics are computed. |
+| Nov 24 | Dashboard, three slides, backup demo video, and a full rehearsal. |
 
 ---
 
-## 1. العقود المشتركة بين الفريقين
+## 1. Shared Contracts Between Tracks
 
-تُعتمد اليوم ولا تتغير إلا بموافقة قائد الفريق والعضو المتأثر.
+Frozen on day one; changes require approval from the team lead and the affected owner.
 
-### 1.1 شكل الحدث (Event Envelope)
+### 1.1 Event Envelope
 
 ```json
 {
@@ -53,24 +53,24 @@
 }
 ```
 
-- المبالغ نصوص فيها 3 خانات عشرية، لأن الدينار مقسم إلى 1000 فلس.
-- الوقت بتوقيت UTC بصيغة ISO-8601.
-- الـ JSON القانوني (canonical JSON) يُكتب هكذا:
+- Amounts are 3-decimal strings because the Jordanian Dinar (JOD) divides into 1,000 fils.
+- Timestamps are UTC ISO-8601.
+- Canonical JSON is serialized as:
 
 ```python
 json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 ```
 
-### 1.2 ملف بيانات التدريب (من فريق الذكاء الاصطناعي إلى الجميع)
+### 1.2 Training Data Format (AI Team → Everyone)
 
-- **المسار:** `data/sim/day_XX.parquet`، من `day_01` إلى `day_14`. اليوم 14 محجوز للاختبار ولا يُستخدم في التدريب.
-- **الأعمدة:** نفس حقول الحدث بدون `sig`، ويضاف إليها `is_attack` (bool)، ويكون دائماً `false` في الأيام الطبيعية.
-- **ملف وصفي** `data/sim/meta.json` يحتوي:
-  - البذرة (seed) المستخدمة.
-  - عدد الدفعات في كل يوم.
-  - قائمة الموظفين وأدوارهم.
+- **Path:** `data/sim/day_XX.parquet`, from `day_01` to `day_14`. Day 14 is held out for testing and never used in training.
+- **Columns:** Same fields as the event envelope without `sig`, plus `is_attack` (bool), which is always `false` on normal days.
+- **Metadata file** `data/sim/meta.json` contains:
+  - The random `seed` used.
+  - Payment count per day.
+  - List of employees and their roles.
 
-### 1.3 ملف `baselines.json` (من فريق الذكاء الاصطناعي إلى قاطع الدائرة)
+### 1.3 `baselines.json` (AI Team → Circuit Breaker)
 
 ```json
 {
@@ -88,398 +88,398 @@ json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 }
 ```
 
-- المفاتيح من "0" إلى "23" هي ساعات اليوم بتوقيت عمّان.
-- إذا كانت ساعة ما بدون بيانات، يستخدم القاطع الحد الثابت من `policies.yaml`.
+- Keys `"0"` through `"23"` are hours of the day in Amman local time.
+- If an hour has no data, the breaker falls back to the static limit in `policies.yaml`.
 
-### 1.4 واجهة النموذج (من فريق الذكاء الاصطناعي إلى منطق الحارس)
+### 1.4 Model Interface (AI Team → Guard Logic)
 
 ```python
 # guard/anomaly/__init__.py
 @dataclass
 class AnomalyResult:
-    score: float  # 0..1، كلما زاد كان أغرب
+    score: float  # 0..1, higher means more unusual
     is_anomalous: bool  # score >= threshold
-    top_factors: list[str]  # أسباب مفهومة بالعربي، أقصاها 3
+    top_factors: list[str]  # human-readable Arabic reasons, max 3
     model: str  # "markov" | "iforest" | "combined"
 
 
 def score(req: AuthorizeRequest, history: list[Event]) -> AnomalyResult: ...
 ```
 
-- **زمن التنفيذ:** يجب أن تنفذ الدالة في أقل من 10 مللي ثانية.
-- **عند الفشل:** إذا رمت استثناءً، يعتبرها الحارس «غير معروف» ويضيف `UNUSUAL_SEQUENCE`، فيُعلَّق الطلب ولا يُمنع.
-- **إلى أن يجهز النموذج:** يوجد `guard/anomaly/stub.py` يرجع دائماً `is_anomalous=False`. فريق الأمن يعمل عليه من اليوم.
+- **Latency:** Must execute in under 10 ms.
+- **On failure:** If it raises an exception, the guard treats it as "unknown" and appends `UNUSUAL_SEQUENCE` (holds the request, never blocks).
+- **Until ready:** `guard/anomaly/stub.py` always returns `is_anomalous=False`. Security tracks develop against it from day one.
 
-### 1.5 رموز الأسباب
+### 1.5 Reason Codes
 
-- كل رمز سبب جديد يُضاف إلى `guard/reasons.py` بنصه العربي والإنجليزي في نفس الـ PR.
-- اختبار آلي يتأكد أنه لا يوجد رمز بدون نص.
+- Every new reason code must be added to `guard/reasons.py` with both Arabic and English text in the same PR.
+- An automated test verifies no code is missing text.
 
 ---
 
-## 2. فريق الذكاء الاصطناعي
+## 2. AI Team
 
-### 👤 العضو AI-1: البيانات والمحاكاة
+### AI-1: Data and Simulation
 
-**الهدف:** بنك وهمي يتصرف كبنك حقيقي. بيانات المحاكاة هي ما سيتعلم منه النموذج، وإذا كانت غير واقعية فلن يقنع شيء في العرض.
+**Goal:** A mock bank that behaves like a real one. Simulation data is what the model learns from; if it isn't realistic, the demo won't be convincing.
 
-**الملفات:** `simulator/offline_generator.py`، `simulator/normal_day.py`، `simulator/seed_data.py`، `simulator/attacks/scenarios.py` (للسيناريوهين 6 و9 فقط).
+**Files:** `simulator/offline_generator.py`, `simulator/normal_day.py`, `simulator/seed_data.py`, `simulator/attacks/scenarios.py` (Scenarios 6 and 9 only).
 
-**المهام بالترتيب:**
+**Tasks in order:**
 
-1. **البيانات الأساسية** (`seed_data.py`)، وتُكتب في Postgres وفي `data/seed/*.json`:
-   - 2,000 حساب، لكل منها نوع (فرد أو شركة) وحد يومي.
-   - 5,000 مستفيد، أرقامهم IBAN أردنية بصيغة `JO\d{2}[A-Z]{4}\d{22}`.
-   - 60 موظفاً: 30 منشئاً (maker)، و25 موافقاً (checker)، و5 مراجعين.
-   - كل منشئ يتعامل عادة مع 2 أو 3 موافقين ثابتين. هذا مهم للسيناريو 9.
-   - 20 مستفيداً يحملون العلامة `is_attacker=true`، وتُستخدم لحساب الخسارة فقط.
+1. **Seed data** (`seed_data.py`), written to Postgres and `data/seed/*.json`:
+   - 2,000 accounts, each with type (individual or corporate) and daily limit.
+   - 5,000 beneficiaries with Jordanian IBAN format `JO\d{2}[A-Z]{4}\d{22}`.
+   - 60 employees: 30 makers, 25 checkers, and 5 reviewers.
+   - Each maker normally pairs with 2 or 3 regular checkers (critical for Scenario 9).
+   - 20 beneficiaries marked `is_attacker=true` (used solely for loss accounting).
 
-2. **مولّد الأيام** (`offline_generator.py --days 14 --seed 42`):
-   - أيام العمل من الأحد إلى الخميس. الجمعة والسبت شبه فارغين، بنسبة 2% من حركة يوم العمل.
-   - الحركة على مدار اليوم:
-     - الذروة بين 09:00 و12:00.
-     - هدوء بين 13:00 و14:00.
-     - تراجع بعد 16:00.
-     - شبه صفر في الليل.
-   - المبالغ من توزيع log-normal لكل قناة:
+2. **Day generator** (`offline_generator.py --days 14 --seed 42`):
+   - Business days are Sunday–Thursday. Friday and Saturday run at ~2% of normal volume.
+   - Intraday traffic curve:
+     - Peak between 09:00 and 12:00.
+     - Lull between 13:00 and 14:00.
+     - Tapering after 16:00.
+     - Near zero overnight.
+   - Amounts sampled from log-normal distributions per channel:
 
-     | القناة | الوسيط (median) | الحد الأعلى | نسبة الحركة |
+     | Channel | Median | Max Limit | Traffic Share |
      | --- | --- | --- | --- |
-     | CliQ | حوالي 80 دينار | 5,000 | 70% |
-     | RTGS | حوالي 15,000 | 500,000 | 20% |
-     | SWIFT | حوالي 40,000 | 2,000,000 | 10% |
+     | CliQ | ~80 JOD | 5,000 | 70% |
+     | RTGS | ~15,000 JOD | 500,000 | 20% |
+     | SWIFT | ~40,000 JOD | 2,000,000 | 10% |
 
-   - الرواتب دفعة كبيرة في آخر يوم عمل من الشهر، بين 10:00 و11:00، عبر `payroll_svc`.
-   - من 5,000 إلى 20,000 دفعة في اليوم.
-   - كل دفعة تولّد سلسلة أحداثها كاملة بفوارق زمنية واقعية: الموافقة بعد 2 إلى 40 دقيقة من الإنشاء، والتوقيع بعد 5 إلى 120 ثانية من فحص الحدود.
-   - الدفعات فوق 50,000 دينار تحصل على موافقتين من موافقين مختلفين.
-   - 3% من المستفيدين في كل يوم مستفيدون جدد.
+   - Payroll runs as a large batch on the last business day of the month, between 10:00 and 11:00, via `payroll_svc`.
+   - 5,000 to 20,000 payments per day.
+   - Each payment generates its full event chain with realistic delays: approval 2–40 minutes after creation; signing 5–120 seconds after limit check.
+   - Payments above 50,000 JOD receive dual approval from two distinct checkers.
+   - 3% of beneficiaries each day are new beneficiaries.
 
-3. **الحركة الحية** (`normal_day.py --rate 10 --duration 600`):
-   - يرسل دفعات حقيقية عبر الخدمات الحقيقية بنفس توزيعات المولّد، لتظهر الحركة على اللوحة أثناء العرض.
+3. **Live traffic** (`normal_day.py --rate 10 --duration 600`):
+   - Sends live payments through the real services using the same distributions, populating the dashboard during the demo.
 
-4. **بيانات السيناريو 6:** 300 حساب مختلف، كل حساب يسحب مبلغاً بين 800 و1,500 دينار، أي تحت كل حد فردي، خلال 3 دقائق.
+4. **Scenario 6 data:** 300 distinct accounts, each withdrawing 800–1,500 JOD (below every individual limit) within 3 minutes.
 
-5. **بيانات السيناريو 9:**
-   - منشئ وموافق لم يعملا معاً من قبل.
-   - موافقات صحيحة الشكل، الساعة 02:30 صباحاً.
-   - 5 تحويلات متتالية إلى مستفيدين جدد.
+5. **Scenario 9 data:**
+   - A maker and checker who have never worked together before.
+   - Structurally valid approvals at 02:30 AM.
+   - 5 consecutive transfers to new beneficiaries.
 
-**ماذا تستلم من غيرك:** شكل الحدث (القسم 1.1)، وعناوين الخدمات من فريق البنك الوهمي.
+**Receives:** Event envelope (Section 1.1) and service URLs from the mock bank team.
 
-**ماذا تسلّم:** `data/sim/day_01..14.parquet` و`meta.json` **قبل نهاية اليوم 21**. باقي فريق الذكاء الاصطناعي متوقف على هذا.
+**Delivers:** `data/sim/day_01..14.parquet` and `meta.json` **before the end of Nov 21**. The rest of the AI team is blocked on this.
 
-**معايير القبول:**
-- [ ] `python simulator/offline_generator.py --days 14 --seed 42` يعمل في أقل من 5 دقائق، ويعطي نفس الناتج في كل مرة.
-- [ ] رسم بسيط (notebook أو PNG في `docs/figures/`) يظهر الحركة حسب الساعة، وتوزيع المبالغ لكل قناة.
-- [ ] لا توجد دفعة واحدة في الأيام الطبيعية تخالف قاعدة المنشئ والموافق أو ترتيب الحالات. يُتحقق من ذلك باختبار في `tests/unit/test_generator.py`.
-- [ ] `normal_day.py` يعمل 10 دقائق على البنك الوهمي بدون أخطاء.
+**Acceptance criteria:**
+- [ ] `python simulator/offline_generator.py --days 14 --seed 42` finishes in under 5 minutes and is deterministic.
+- [ ] A simple plot (notebook or PNG under `docs/figures/`) showing traffic by hour and amount distribution per channel.
+- [ ] Zero normal-day payments violate maker/checker separation or state ordering, verified by `tests/unit/test_generator.py`.
+- [ ] `normal_day.py` runs for 10 minutes against the mock bank with no errors.
 
 ---
 
-### 👤 العضو AI-2: نموذج التسلسل (Markov)
+### AI-2: Sequence Model (Markov)
 
-**الهدف:** يلتقط «الطريقة» غير المألوفة حتى لو كانت كل خطوة صحيحة. هذا النموذج هو خط الدفاع الوحيد عند تواطؤ موظفين (السيناريو 9).
+**Goal:** Catches unusual *methods* even when every individual step is valid. This model is the only defense against colluding employees (Scenario 9).
 
-**الملفات:** `guard/anomaly/markov.py`، و`guard/anomaly/tokens.py`، و`tests/unit/test_markov.py`.
+**Files:** `guard/anomaly/markov.py`, `guard/anomaly/tokens.py`, `tests/unit/test_markov.py`.
 
-**المهام بالترتيب:**
+**Tasks in order:**
 
-1. **تحويل الأحداث إلى رموز** (`tokens.py`): كل حدث يصبح رمزاً يجمع النوع والسياق، مثلاً `APPROVED|swift|hour=night`. الرموز الإضافية التي تُضاف للتسلسل:
-   - **فئة الساعة:** `work` من 08:00 إلى 16:00، و`evening` من 16:00 إلى 22:00، و`night` لباقي الساعات.
-   - **فئة المبلغ:** `S` تحت 1,000، و`M` حتى 50,000، و`L` فوق ذلك.
-   - **علاقة المنشئ بالموافق:** `pair=known` إذا عملا معاً في بيانات التدريب، وإلا `pair=new`.
-   - **المستفيد:** `ben=new` أو `ben=known`.
+1. **Event tokenization** (`tokens.py`): each event becomes a token combining type and context, e.g., `APPROVED|swift|hour=night`. Additional context tokens:
+   - **Hour bucket:** `work` (08:00–16:00), `evening` (16:00–22:00), `night` (otherwise).
+   - **Amount bucket:** `S` (< 1,000), `M` (up to 50,000), `L` (> 50,000).
+   - **Maker/checker relationship:** `pair=known` if seen together in training, else `pair=new`.
+   - **Beneficiary:** `ben=new` or `ben=known`.
 
-2. **التدريب:**
-   - مصفوفة انتقال لكل خدمة من `day_01` إلى `day_12`.
-   - تنعيم Laplace بقيمة `alpha=1`، حتى لا تصبح أي احتمالية صفراً.
-   - يُحفظ الناتج في `models/markov.joblib`.
+2. **Training:**
+   - Transition matrix per service from `day_01` through `day_12`.
+   - Laplace smoothing (`alpha=1`) so no probability is zero.
+   - Saved to `models/markov.joblib`.
 
-3. **حساب الدرجة:**
-   - الدرجة الخام = متوسط سالب لوغاريتم احتمالية الانتقالات في سلسلة الدفعة.
-   - تُحوَّل إلى قيمة بين 0 و1 باستخدام توزيع الدرجات في بيانات التدريب (percentile rank).
+3. **Scoring:**
+   - Raw score = mean negative log-likelihood of transitions in the payment chain.
+   - Mapped to `[0, 1]` using the training score distribution (percentile rank).
 
-4. **الأسباب المفهومة:**
-   - أندر انتقالين في السلسلة يتحولان إلى نص عربي، مثل «موافقة ليلية من زوج موظفين لم يعملا معاً من قبل».
-   - يوضعان في `top_factors`.
+4. **Human-readable factors:**
+   - The two rarest transitions become readable Arabic strings (e.g., nighttime approval from a never-before-seen employee pair).
+   - Placed in `top_factors`.
 
-5. **قياس الأداء** على `day_13`:
-   - توزيع الدرجات.
-   - نسبة الدفعات التي تتجاوز العتبات المقترحة 0.95 و0.99 و0.995.
+5. **Measurement** on `day_13`:
+   - Score distribution.
+   - Fraction of payments exceeding candidate thresholds `0.95`, `0.99`, and `0.995`.
 
-**ماذا تستلم:** البيانات من AI-1. يمكنك البدء قبلها بـ 200 دفعة مولّدة يدوياً لكتابة الكود والاختبارات.
+**Receives:** Data from AI-1. Can start earlier with 200 hand-crafted payments to build code and tests.
 
-**ماذا تسلّم:**
-- `markov.py` بدالتي `fit(events)` و`score(chain) -> (float, list[str])`.
+**Delivers:**
+- `markov.py` exposing `fit(events)` and `score(chain) -> (float, list[str])`.
 - `models/markov.joblib`.
 
-**معايير القبول:**
-- [ ] دفعة طبيعية من `day_14` تأخذ درجة أقل من العتبة في 99.5% من الحالات أو أكثر.
-- [ ] كل دفعات السيناريو 9 تأخذ درجة أعلى من العتبة.
-- [ ] زمن `score` لدفعة واحدة أقل من 2 مللي ثانية.
-- [ ] كل `top_factors` نصوص عربية مفهومة، ولا تظهر فيها رموز داخلية مثل `pair=new`.
+**Acceptance criteria:**
+- [ ] Normal payments from `day_14` score below threshold in ≥ 99.5% of cases.
+- [ ] All Scenario 9 payments score above threshold.
+- [ ] Single-payment `score` latency < 2 ms.
+- [ ] All `top_factors` are clear Arabic text with no raw internal tokens like `pair=new`.
 
 ---
 
-### 👤 العضو AI-3: Isolation Forest والتدريب والتقييم
+### AI-3: Isolation Forest, Training, and Evaluation
 
-**الهدف:** يلتقط «الحجم» و«الإيقاع» غير الطبيعي، كثير من العمليات الصغيرة مثلاً. ويحوّل عمل الفريق كله إلى أرقام صادقة تظهر في العرض.
+**Goal:** Catches unusual *volume* and *rhythm* (e.g., bursts of small operations) and turns the whole team's work into honest, reproducible numbers for the demo.
 
-**الملفات:** `guard/anomaly/features.py`، و`iforest.py`، و`combined.py`، و`train.py`، و`evaluate.py`، و`guard/anomaly/__init__.py` (الواجهة في القسم 1.4).
+**Files:** `guard/anomaly/features.py`, `iforest.py`, `combined.py`, `train.py`, `evaluate.py`, and `guard/anomaly/__init__.py` (interface from Section 1.4).
 
-**المهام بالترتيب:**
+**Tasks in order:**
 
-1. **الخصائص** (`features.py`): لكل خدمة في كل دقيقة:
-   - عدد العمليات.
-   - مجموع المبالغ.
-   - متوسط المبلغ.
-   - عدد المستفيدين المختلفين.
-   - عدد المستفيدين الجدد.
-   - عدد أنواع العمليات الجديدة على هذه الخدمة.
-   - عدد القنوات المختلفة.
-   - عدد الموظفين المختلفين.
-   - الساعة: `sin` و`cos` لساعة اليوم.
-   - يوم عمل أم لا.
+1. **Features** (`features.py`): per service per minute:
+   - Operation count.
+   - Sum of amounts.
+   - Mean amount.
+   - Distinct beneficiaries.
+   - New beneficiaries.
+   - New operation types on this service.
+   - Distinct channels.
+   - Distinct employees.
+   - Hour: `sin` and `cos` of hour of day.
+   - Is business day flag.
 
-   نفس الكود يجب أن يعمل في مكانين: على ملفات parquet أثناء التدريب، وعلى نافذة حية من Redis داخل الحارس.
+   The exact same code must run both offline on parquet files during training and live on Redis windows inside the guard.
 
 2. **Isolation Forest** (`iforest.py`):
-   - `n_estimators=200`، و`contamination="auto"`، و`random_state=42`.
-   - يُدرَّب على `day_01` إلى `day_12`.
+   - `n_estimators=200`, `contamination="auto"`, `random_state=42`.
+   - Trained on `day_01` through `day_12`.
 
-3. **الدمج** (`combined.py`):
-   - الدرجة النهائية = `max(markov, iforest)`.
-   - `is_anomalous` يصبح صحيحاً إذا تجاوز أي من النموذجين عتبته.
-   - تُجمع `top_factors` من النموذجين.
+3. **Combination** (`combined.py`):
+   - Final score = `max(markov, iforest)`.
+   - `is_anomalous` is true if either model exceeds its threshold.
+   - Combines `top_factors` from both models.
 
-4. **ضبط العتبة** (`train.py`):
-   - على `day_13` نختار العتبة بحيث لا تزيد نسبة التعليق بسبب النموذج على 0.4%، فيبقى هامش لتعليقات القواعد الأخرى تحت سقف 0.5%.
-   - تُكتب العتبات في `models/thresholds.json`.
+4. **Threshold tuning** (`train.py`):
+   - On `day_13`, choose thresholds so the model hold rate stays ≤ 0.4%, leaving headroom for rule-based holds under the 0.5% ceiling.
+   - Write thresholds to `models/thresholds.json`.
 
-5. **ملف `baselines.json`:** يُحسب من `day_01` إلى `day_12` حسب الشكل في القسم 1.3، ويُسلَّم لمسار الاحتواء في فريق الأمن.
+5. **`baselines.json`:** Computed from `day_01` through `day_12` per Section 1.3 and handed to the containment track.
 
-6. **التقييم** (`evaluate.py`): يكتب `results/ai_eval.md` ويحتوي:
-   - نسبة الإنذارات الكاذبة على `day_14`.
-   - نسبة الالتقاط في السيناريوهين 6 و9.
-   - توزيع الدرجات.
-   - زمن التنفيذ.
+6. **Evaluation** (`evaluate.py`): writes `results/ai_eval.md` containing:
+   - False positive rate on `day_14`.
+   - Detection rate on Scenarios 6 and 9.
+   - Score distributions.
+   - Execution latency.
 
-7. **أمر واحد للتشغيل:** `make train` يشغّل المولّد ثم التدريب ثم التقييم بالترتيب.
+7. **One-command pipeline:** `make train` runs generator → training → evaluation in order.
 
-8. **الاختبارات:** `tests/scenarios/test_06_smurfing.py` و`test_09_collusion.py` و`test_10_normal_day.py`.
+8. **Tests:** `tests/scenarios/test_06_smurfing.py`, `test_09_collusion.py`, and `test_10_normal_day.py`.
 
-**ماذا تستلم:** البيانات من AI-1، و`markov.py` من AI-2.
+**Receives:** Data from AI-1 and `markov.py` from AI-2.
 
-**ماذا تسلّم:** `models/*.joblib` و`thresholds.json` و`baselines.json` و`results/ai_eval.md`، وواجهة `anomaly.score` جاهزة للاستبدال مكان `stub.py`.
+**Delivers:** `models/*.joblib`, `thresholds.json`, `baselines.json`, `results/ai_eval.md`, and live `anomaly.score` ready to replace `stub.py`.
 
-**معايير القبول:**
-- [ ] `make train` يعمل من الصفر في أقل من 10 دقائق.
-- [ ] نسبة الإنذارات الكاذبة على `day_14` أقل من 0.5%.
-- [ ] السيناريو 6 يرفع الخطورة خلال أول دقيقة.
-- [ ] زمن `anomaly.score` الكامل في p95 أقل من 10 مللي ثانية.
-- [ ] الأرقام في `ai_eval.md` تتطابق مع ما يظهر في الشرائح.
-
----
-
-## 3. فريق الأمن السيبراني
-
-### 👤 مسار SEC-1: المصدر والهوية
-
-**الهدف:** هذا الضابط وحده يوقف هجوم Binance (السيناريو 1). حاوية دخيلة تحمل شهادة صحيحة مسروقة يجب أن تُرفض لأن نسخة الكود فيها غير معتمدة.
-
-**الملفات:** `infra/certs/gen_certs.sh`، و`infra/nginx/*.conf`، و`guard/attestor.py`، و`guard/provenance.py`، و`scripts/pin_images.py`.
-
-**المهام بالترتيب:**
-
-1. **الشهادات** (`gen_certs.sh`):
-   - CA محلية.
-   - شهادة لكل خدمة، يكون فيها CN مساوياً لـ `service_id`: `payments_svc`، `approvals_svc`، `limits_svc`، `payroll_svc`، `guard`، `signer_gateway`.
-   - المخرجات في `infra/secrets/certs/`، وكل خدمة لا تُعطى إلا ملفاتها هي.
-
-2. **nginx أمام الحارس:**
-   - `ssl_verify_client on`، و`ssl_client_certificate` يشير إلى ca.crt.
-   - يمرّر الترويسات `X-Client-CN` و`X-Real-IP`.
-   - الحارس لا يُرى إلا من شبكة `guard_internal`.
-   - **اختبار:** طلب بدون شهادة يُرفض من nginx نفسه.
-
-3. **nginx أمام بوابة التوقيع:** بنفس الطريقة. في وضع `guarded` لا يُقبل إلا `CN=guard`.
-
-4. **المُصدِّق** (`attestor.py`):
-   - يسأل `docker-socket-proxy` بصلاحية قراءة الحاويات فقط (`CONTAINERS=1`)، ويستدعي `GET /containers/json`.
-   - يربط عنوان الـ IP بالحاوية، ثم يأخذ `ImageID`.
-   - النتائج تُخزَّن مؤقتاً لمدة 10 ثوانٍ.
-   - إذا لم يرد Docker، يعتبر المصدر غير معتمد (fail-closed).
-
-5. **التثبيت** (`pin_images.py`):
-   - يشغَّل بعد `docker compose build`.
-   - يكتب `guard/trusted_images.lock.json` بالصيغة `{service_id: [image_id]}`.
-   - صورة `rogue` لا تُثبَّت أبداً.
-
-6. **قرار المصدر** (`provenance.py`): `trusted(cn, ip, op_type)` لا تكون صحيحة إلا إذا تحققت الشروط الثلاثة:
-   - CN موجود في `services`.
-   - بصمة الصورة موجودة في ملف التثبيت.
-   - نوع العملية موجود في `allowed_ops` لتلك الخدمة.
-
-**معايير القبول:**
-- [ ] `tests/scenarios/test_01_rogue_container.py`: الحاوية الدخيلة تحمل شهادة `payments_svc` الحقيقية، ومع ذلك يُمنع أول طلب لها بسبب `UNTRUSTED_SOURCE`.
-- [ ] `payroll_svc` تطلب `outgoing_transfer` فتُمنع.
-- [ ] إيقاف `docker-socket-proxy` يجعل كل الطلبات تُمنع، ولا يُسمح بأي طلب.
-- [ ] `docs/DECISIONS.md` يشرح لماذا يعرف الحارس بصمة الحاوية بنفسه ولا يثق بما تقوله الحاوية عن نفسها.
+**Acceptance criteria:**
+- [ ] `make train` runs from scratch in under 10 minutes.
+- [ ] False positive rate on `day_14` < 0.5%.
+- [ ] Scenario 6 raises risk within the first minute.
+- [ ] Full `anomaly.score` p95 latency < 10 ms.
+- [ ] Numbers in `ai_eval.md` match what appears on slides.
 
 ---
 
-### 👤 مسار SEC-2: سلامة سلسلة الموافقات
+## 3. Cybersecurity Team
 
-**الهدف:** لا توقيع بدون سلسلة كاملة صحيحة لا يمكن تزويرها.
+### SEC-1: Provenance and Identity
 
-**الملفات:** `infra/keys/gen_keys.py`، و`bank/common/signing.py`، و`guard/state_machine.py`، و`guard/idempotency.py`، و`guard/policies.py`.
+**Goal:** This control alone stops the Binance-style attack (Scenario 1). A rogue container presenting a valid stolen certificate must be rejected because its image digest is untrusted.
 
-**المهام بالترتيب:**
+**Files:** `infra/certs/gen_certs.sh`, `infra/nginx/*.conf`, `guard/attestor.py`, `guard/provenance.py`, `scripts/pin_images.py`.
 
-1. **المفاتيح** (`gen_keys.py`):
-   - زوج مفاتيح Ed25519 لكل خدمة.
-   - المفاتيح الخاصة في `infra/secrets/keys/<svc>.pem`.
-   - المفاتيح العامة في `infra/keys/registry.json`، وهو الملف الوحيد الذي يقرؤه الحارس.
+**Tasks in order:**
 
-2. **التوقيع** (`signing.py`):
-   - `sign_event(event, private_key)` و`verify_event(event, registry)` على الـ JSON القانوني.
-   - **اختبار:** تغيير أي حرف في الحدث يُفشل التحقق.
+1. **Certificates** (`gen_certs.sh`):
+   - Local CA.
+   - One certificate per service with `CN = service_id`: `payments_svc`, `approvals_svc`, `limits_svc`, `payroll_svc`, `guard`, `signer_gateway`.
+   - Output to `infra/secrets/certs/`; each service mounts only its own files.
 
-3. **السياسات** (`policies.py`):
-   - نماذج pydantic لـ `policies.yaml`.
-   - سياسة غير صالحة تمنع الحارس من التشغيل.
+2. **nginx in front of guard:**
+   - `ssl_verify_client on`, `ssl_client_certificate` pointing to `ca.crt`.
+   - Forwards `X-Client-CN` and `X-Real-IP`.
+   - Guard is reachable only from `guard_internal`.
+   - **Test:** request without a client cert is rejected by nginx itself.
 
-4. **آلة الحالات** (`state_machine.py`): الدالة `evaluate(events, policy, now)` ترجع `ok` وقائمة الأسباب. تتحقق من:
-   - **توقيع كل حدث** ← `BAD_EVENT_SIGNATURE`
-   - **من يحق له إصدار الحدث:** مثلاً `APPROVED` لا يصدر إلا من `approvals_svc` ← `UNAUTHORIZED_EMITTER`
-   - **الترتيب بدون قفز أو تكرار** ← `INCOMPLETE_CHAIN`
-   - **المنشئ يختلف عن الموافق** ← `MAKER_IS_CHECKER`
-   - **موافقتان مختلفتان فوق الحد، وليست أي منهما من المنشئ** ← `DUAL_APPROVAL_MISSING`
-   - **المهل الزمنية** ← `STEP_TIMEOUT`
-   - **تطابق المبلغ والقناة والمستفيد بين كل الأحداث وطلب التوقيع** ← `CHAIN_MISMATCH`
+3. **nginx in front of signer gateway:** Same setup. In `guarded` mode only `CN=guard` is accepted.
 
-5. **منع التكرار** (`idempotency.py`):
-   - `claim(payment_id)` باستخدام `SET authorized:{id} NX EX 86400`.
-   - الطلب الثاني ← `DUPLICATE_SIGN_REQUEST`.
+4. **Attestor** (`attestor.py`):
+   - Queries `docker-socket-proxy` with read-only container permissions (`CONTAINERS=1`), calling `GET /containers/json`.
+   - Maps caller IP to container and extracts `ImageID`.
+   - Caches results for 10 seconds.
+   - If Docker does not respond, treats the source as untrusted (fail-closed).
 
-**معايير القبول:**
-- [ ] اختبار وحدة لكل قاعدة: حالة تنجح وحالة تفشل على الأقل.
-- [ ] السيناريوهات 2 و3 و4 و5 تنجح في `tests/scenarios/`.
-- [ ] مبلغ تغيّر بين `APPROVED` وطلب التوقيع يُمنع.
-- [ ] زمن `evaluate` لسلسلة من 7 أحداث أقل من 5 مللي ثانية.
+5. **Image pinning** (`pin_images.py`):
+   - Runs after `docker compose build`.
+   - Writes `guard/trusted_images.lock.json` as `{service_id: [image_id]}`.
+   - The `rogue` image is never pinned.
+
+6. **Provenance check** (`provenance.py`): `trusted(cn, ip, op_type)` returns true only if all three hold:
+   - CN exists in `services`.
+   - Image digest is in the lockfile.
+   - `op_type` is in `allowed_ops` for that service.
+
+**Acceptance criteria:**
+- [ ] `tests/scenarios/test_01_rogue_container.py`: rogue container presents the real `payments_svc` cert and is blocked on its first request with `UNTRUSTED_SOURCE`.
+- [ ] `payroll_svc` requesting `outgoing_transfer` is blocked.
+- [ ] Stopping `docker-socket-proxy` blocks all requests; nothing is allowed.
+- [ ] `docs/DECISIONS.md` explains why the guard inspects container digests independently rather than trusting self-reported claims.
 
 ---
 
-### 👤 مسار SEC-3: الاحتواء والتدقيق
+### SEC-2: Approval Chain Integrity
 
-**الهدف:** حتى لو مرّت عملية خبيثة، يجب أن تبقى الخسارة صغيرة، وأن يبقى كل شيء مسجلاً بطريقة لا تُزوَّر.
+**Goal:** No signing without a complete, valid, unforgeable event chain.
 
-**الملفات:** `guard/circuit_breaker.py`، و`guard/sensitive_ops.py`، و`guard/review.py`، و`guard/audit_log.py`، و`scripts/verify_audit.py`، و`infra/sql/init.sql` (الجداول الخاصة بهذا المسار).
+**Files:** `infra/keys/gen_keys.py`, `bank/common/signing.py`, `guard/state_machine.py`, `guard/idempotency.py`, `guard/policies.py`.
 
-**المهام بالترتيب:**
+**Tasks in order:**
 
-1. **قاطع الدائرة:**
-   - نوافذ متحركة لمدة 60 و600 ثانية، على Redis ZSET، لكل حساب ولكل قناة وللبنك ككل. تقيس العدد والمجموع.
-   - **الحد** هو الأصغر من اثنين: الحد الثابت في YAML، والمتوسط مضافاً إليه 4 أضعاف الانحراف المعياري من `baselines.json`. إلى أن يصل الملف تُستخدم الحدود الثابتة.
-   - **تجاوز 3 قنوات أو أكثر لحدها في نفس الدقيقة** يؤدي إلى `GLOBAL_FROZEN` مع السبب `MULTI_CHANNEL_OUTFLOW`.
-   - **سلّم الحالات:** `NORMAL` ثم `HOLD_NEW` ثم `CHANNEL_FROZEN` ثم `GLOBAL_FROZEN`.
-   - **إعادة التشغيل:** `POST /breaker/reset` من موظفين مختلفين خلال 10 دقائق، ويُسجَّل ذلك في سجل التدقيق.
+1. **Keys** (`gen_keys.py`):
+   - Ed25519 keypair per service.
+   - Private keys in `infra/secrets/keys/<svc>.pem`.
+   - Public keys in `infra/keys/registry.json` (the only file the guard reads).
 
-2. **العمليات الحساسة:** تُعلَّق دائماً للمراجعة البشرية في هذه الحالات:
-   - النوع ضمن `sensitive_ops`.
-   - نوع عملية جديد على هذه الخدمة.
-   - مستفيد جديد مع مبلغ 20,000 دينار أو أكثر.
-   - مبلغ 50,000 دينار أو أكثر خارج ساعات العمل (الأحد إلى الخميس، 08:00 إلى 16:00 بتوقيت عمّان).
+2. **Signing** (`signing.py`):
+   - `sign_event(event, private_key)` and `verify_event(event, registry)` over canonical JSON.
+   - **Test:** modifying any character in the event breaks verification.
 
-3. **قائمة المراجعة:**
-   - جدول `review_queue`، و`POST /review/{id}`.
-   - المراجع لا يكون المنشئ ولا أحد الموافقين.
-   - العمليات الحساسة تحتاج مراجعَين.
+3. **Policies** (`policies.py`):
+   - Pydantic models for `policies.yaml`.
+   - Invalid policy prevents the guard from starting.
 
-4. **سجل التدقيق:**
+4. **State machine** (`state_machine.py`): `evaluate(events, policy, now)` returns `ok` and a list of reason codes. Checks:
+   - **Every event's signature** → `BAD_EVENT_SIGNATURE`
+   - **Authorized emitter per event:** e.g., only `approvals_svc` may emit `APPROVED` → `UNAUTHORIZED_EMITTER`
+   - **Strict ordering without skips or duplicates** → `INCOMPLETE_CHAIN`
+   - **Maker ≠ checker** → `MAKER_IS_CHECKER`
+   - **Two distinct checkers above threshold, neither being maker** → `DUAL_APPROVAL_MISSING`
+   - **Step timeouts** → `STEP_TIMEOUT`
+   - **Consistency of amount, channel, and beneficiary across all events and the sign request** → `CHAIN_MISMATCH`
+
+5. **Idempotency** (`idempotency.py`):
+   - `claim(payment_id)` using `SET authorized:{id} NX EX 86400`.
+   - Second request → `DUPLICATE_SIGN_REQUEST`.
+
+**Acceptance criteria:**
+- [ ] Unit test per rule: at least one passing and one failing case.
+- [ ] Scenarios 2, 3, 4, and 5 pass in `tests/scenarios/`.
+- [ ] Changing amount between `APPROVED` and sign request is blocked.
+- [ ] `evaluate` latency on a 7-event chain < 5 ms.
+
+---
+
+### SEC-3: Containment and Audit
+
+**Goal:** Even if a malicious operation slips through, loss stays minimal and everything is logged tamper-evidently.
+
+**Files:** `guard/circuit_breaker.py`, `guard/sensitive_ops.py`, `guard/review.py`, `guard/audit_log.py`, `scripts/verify_audit.py`, and `infra/sql/init.sql` (tables owned by this track).
+
+**Tasks in order:**
+
+1. **Circuit breaker:**
+   - 60 s and 600 s sliding windows on Redis ZSETs per account, per channel, and global (measuring count and sum).
+   - **Effective limit:** minimum of the static YAML limit and `mean + 4 * std` from `baselines.json` (falls back to static limits until `baselines.json` exists).
+   - **3+ channels exceeding limits in the same minute** triggers `GLOBAL_FROZEN` with `MULTI_CHANNEL_OUTFLOW`.
+   - **State ladder:** `NORMAL` → `HOLD_NEW` → `CHANNEL_FROZEN` → `GLOBAL_FROZEN`.
+   - **Reset:** `POST /breaker/reset` requires two distinct operators within 10 minutes, recorded in the audit log.
+
+2. **Sensitive operations:** always held for human review when:
+   - Operation type is in `sensitive_ops`.
+   - Operation type is new for that service.
+   - New beneficiary with amount ≥ 20,000 JOD.
+   - Amount ≥ 50,000 JOD outside business hours (Sun–Thu, 08:00–16:00 Amman time).
+
+3. **Review queue:**
+   - Table `review_queue` and `POST /review/{id}`.
+   - Reviewer cannot be maker or any checker.
+   - Sensitive operations require two distinct reviewers.
+
+4. **Audit log:**
    - `hash = sha256(prev_hash + canonical_json(row))`.
-   - `pg_advisory_xact_lock` لمنع تسابق الكتابات.
-   - trigger يمنع UPDATE وDELETE.
-   - مستخدم قاعدة البيانات الخاص بالحارس يملك INSERT وSELECT فقط.
+   - `pg_advisory_xact_lock` to serialize concurrent writes.
+   - Trigger blocking `UPDATE` and `DELETE`.
+   - Guard DB role has `INSERT` and `SELECT` only.
 
 5. **`verify_audit.py`:**
-   - يعيد حساب السلسلة كاملة، ويطبع رقم أول سطر مكسور.
-   - يخرج برمز خطأ (exit code 1) عند وجود كسر.
+   - Recomputes the full chain and prints the first broken row number.
+   - Exits with code 1 if tampering is detected.
 
-**معايير القبول:**
-- [ ] السيناريو 7: خروج متزامن من 3 قنوات يؤدي إلى تجميد تلقائي خلال 5 ثوانٍ أو أقل.
-- [ ] السيناريو 8: `grant_permission` تُعلَّق ولا تُمنع ولا يُسمح بها.
-- [ ] السيناريو 12: تعديل سطر كمستخدم superuser يكتشفه السكربت عند السطر الصحيح بالضبط.
-- [ ] إعادة التشغيل بموظف واحد تفشل.
-- [ ] السيناريو 11: الحارس متوقف، فترفض بوابة التوقيع كل شيء.
+**Acceptance criteria:**
+- [ ] Scenario 7: simultaneous outflow across 3 channels triggers automatic freeze in ≤ 5 seconds.
+- [ ] Scenario 8: `grant_permission` is held (neither allowed nor blocked).
+- [ ] Scenario 12: modifying a row as superuser is detected at the exact broken row.
+- [ ] Single-operator breaker reset fails.
+- [ ] Scenario 11: when the guard is down, the signing gateway rejects everything.
 
 ---
 
-### 👤 مسار SEC-4: الفريق الأحمر والتكامل (قائد الفريق: ثائر)
+### SEC-4: Red Team and Integration (Team Lead: Thaer)
 
-**الهدف:** إثبات أن الهجوم ينجح بدون الحارس ويفشل معه، بأرقام. وكسر الحارس قبل أن يحاول الحكّام كسره.
+**Goal:** Prove with numbers that the attack succeeds without the guard and fails with it — and break the guard before the judges try.
 
-**الملفات:** `simulator/attacks/rogue/Dockerfile`، و`simulator/attacks/binance_replay.py`، و`scripts/run_baseline.py`، و`scripts/run_guarded.py`، و`scripts/report.py`، و`guard/policies.yaml`، و`docs/DEMO.md`.
+**Files:** `simulator/attacks/rogue/Dockerfile`, `simulator/attacks/binance_replay.py`, `scripts/run_baseline.py`, `scripts/run_guarded.py`, `scripts/report.py`, `guard/policies.yaml`, `docs/DEMO.md`.
 
-**المهام بالترتيب:**
+**Tasks in order:**
 
-1. **الحاوية الدخيلة:**
-   - صورة مختلفة عن صورة `payments_svc`، بحيث تكون بصمتها مختلفة.
-   - تُركَّب فيها نسخة من شهادة `payments_svc` ومفتاحها، وهي «بيانات الاعتماد المسروقة».
-   - تُشغَّل بـ profile اسمه `attack` في compose.
+1. **Rogue container:**
+   - Different base image from `payments_svc` so its digest never matches.
+   - Mounts a copy of `payments_svc`'s client cert and key ("stolen credentials").
+   - Runs under compose profile `attack`.
 
 2. **`binance_replay.py --duration 120 --rate 50`:**
-   - طلبات توقيع متزامنة على SWIFT وRTGS وCliQ لمستفيدي المهاجم، بدون سلسلة موافقات.
-   - في وضع `legacy` تذهب الطلبات للبوابة مباشرة، وفي وضع `guarded` تذهب للحارس.
+   - Concurrent sign requests across SWIFT, RTGS, and CliQ to attacker beneficiaries with no approval chain.
+   - In `legacy` mode calls signer directly; in `guarded` mode calls the guard.
 
-3. **خط الأساس** (`run_baseline.py`): يشغّل الهجوم بدون حارس، ويكتب `results/baseline.json` وفيه المبلغ المسروق والمدة وعدد العمليات.
+3. **Baseline** (`run_baseline.py`): runs the attack without guard and writes `results/baseline.json` (amount stolen, duration, operation count).
 
-4. **مع الحارس** (`run_guarded.py`):
-   - نفس الهجوم بنفس البذرة.
-   - يكتب `results/guarded.json` وفيه المسروق، والزمن من أول طلب خبيث إلى أول منع، والمبلغ المحمي.
+4. **Guarded** (`run_guarded.py`):
+   - Same attack with the same seed.
+   - Writes `results/guarded.json` (loss, time from first malicious request to first block, protected amount).
 
-5. **محاولات كسر الحارس:** كل محاولة تصبح اختباراً، وتُوثَّق في `docs/RED_TEAM.md`:
-   - تزوير `X-Client-CN` بالاتصال بالحارس مباشرة بدون nginx. يجب أن يفشل بسبب عزل الشبكة.
-   - إعادة استخدام تصريح التوقيع (token) مرة ثانية، أو بعد انتهاء صلاحيته.
-   - حدث موقّع بمفتاح خدمة لا يحق لها إصداره.
-   - تقسيم مبلغ كبير إلى دفعات صغيرة.
-   - تجربة الطلبات بينما الحارس يعيد التشغيل.
+5. **Red team attempts:** each becomes an automated test documented in `docs/RED_TEAM.md`:
+   - Spoofing `X-Client-CN` by calling the guard directly without nginx (must fail due to network isolation).
+   - Replaying or expiring a signing token.
+   - Event signed with a key not authorized to emit that event type.
+   - Smurfing a large amount into small payments.
+   - Sending requests while the guard is restarting.
 
-6. **التكامل:**
-   - مراجعة كل PR يلمس `guard/`.
-   - إدارة `policies.yaml`.
-   - التأكد من تشغيل `make test` كاملاً كل مساء.
+6. **Integration:**
+   - Review every PR touching `guard/`.
+   - Manage `policies.yaml`.
+   - Ensure the full `make test` suite runs cleanly every evening.
 
-7. **التقرير والعرض:**
-   - `report.py` يكتب `results/metrics.md`، وفيه جدول السيناريوهات الـ 12 والمقاييس الأربعة.
-   - `docs/DEMO.md` هو نص العرض الحي في 3 دقائق.
-   - تسجيل فيديو احتياطي للعرض.
+7. **Report and demo:**
+   - `report.py` writes `results/metrics.md` with the 12-scenario table and the 4 metrics.
+   - `docs/DEMO.md` holds the 3-minute live demo script.
+   - Record a backup demo video.
 
-**معايير القبول:**
-- [ ] `make baseline` يظهر خسارة بالملايين.
-- [ ] `make guarded` يظهر خسارة أقل من 1% من خط الأساس، وزمن اكتشاف أقل من 5 ثوانٍ.
-- [ ] كل محاولات كسر الحارس في `RED_TEAM.md` لها نتيجة واضحة، نجحت أو فشلت، ومعها الإصلاح إن لزم.
-- [ ] تجربة عرض كاملة بالوقت، مرتين على الأقل، قبل 24 تشرين الثاني.
+**Acceptance criteria:**
+- [ ] `make baseline` shows losses in the millions.
+- [ ] `make guarded` shows loss < 1% of baseline and detection time < 5 seconds.
+- [ ] Every red team attempt in `RED_TEAM.md` has a clear result (pass/fail) plus fix if needed.
+- [ ] At least two timed full rehearsals before Nov 24.
 
 ---
 
-## 4. من ينتظر من؟
+## 4. Dependency Handoffs
 
-| المستلِم | ماذا ينتظر | من | الموعد |
+| Recipient | Waiting For | From | Due |
 | --- | --- | --- | --- |
-| AI-2، AI-3 | `data/sim/*.parquet` | AI-1 | 21 تشرين الثاني مساءً |
-| AI-3 | `markov.py` | AI-2 | 22 تشرين الثاني ظهراً |
-| SEC-3 | `baselines.json` | AI-3 | 22 تشرين الثاني ظهراً |
-| منطق الحارس | `anomaly.score` الحقيقية بدل stub | AI-3 | 22 تشرين الثاني مساءً |
-| SEC-4 | الحارس مع SEC-1 وSEC-2 | SEC-1، SEC-2 | 22 تشرين الثاني صباحاً |
-| الكل | `registry.json` والشهادات | SEC-1، SEC-2 | 21 تشرين الثاني ظهراً |
-| SEC-4 | `ai_eval.md` | AI-3 | 23 تشرين الثاني |
+| AI-2, AI-3 | `data/sim/*.parquet` | AI-1 | Nov 21 evening |
+| AI-3 | `markov.py` | AI-2 | Nov 22 noon |
+| SEC-3 | `baselines.json` | AI-3 | Nov 22 noon |
+| Guard logic | Real `anomaly.score` replacing stub | AI-3 | Nov 22 evening |
+| SEC-4 | Guard with SEC-1 and SEC-2 | SEC-1, SEC-2 | Nov 22 morning |
+| Everyone | `registry.json` and certs | SEC-1, SEC-2 | Nov 21 noon |
+| SEC-4 | `ai_eval.md` | AI-3 | Nov 23 |
 
-## 5. تعريف «انتهينا» للمشروع كله
+## 5. Project Definition of Done
 
-- [ ] `make setup && make up && make test` تنجح على جهاز نظيف بدون إنترنت.
-- [ ] السيناريوهات الـ 12 خضراء.
-- [ ] `results/metrics.md` فيه المقاييس الأربعة بأرقام حقيقية حتى لو لم يتحقق أحد الأهداف، ونذكر ذلك بصراحة.
-- [ ] `make demo` يحكي القصة كاملة، والفيديو الاحتياطي مسجّل.
-- [ ] الشرائح الثلاث جاهزة، وكل عضو يستطيع شرح الجزء الذي بناه في دقيقة واحدة.
+- [ ] `make setup && make up && make test` pass on a clean machine offline.
+- [ ] All 12 scenarios are green.
+- [ ] `results/metrics.md` contains all 4 metrics with real numbers (honestly noting any missed target).
+- [ ] `make demo` tells the complete story, and the backup video is recorded.
+- [ ] The three slides are ready, and every member can explain their component in one minute.

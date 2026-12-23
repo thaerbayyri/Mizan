@@ -1,0 +1,62 @@
+workflows:
+  outgoing_transfer:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+  salary_batch:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payroll_svc, VALIDATED: payroll_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 200000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 600
+  grant_permission:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+  change_limit:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+  add_beneficiary_bulk:
+    states: [CREATED, VALIDATED, APPROVED, LIMIT_CHECKED, SIGN_REQUESTED]
+    emitters: {CREATED: payments_svc, VALIDATED: payments_svc, APPROVED: approvals_svc, LIMIT_CHECKED: limits_svc}
+    maker_checker: true
+    dual_approval_above_jod: 50000
+    max_seconds_between_steps: 3600
+    max_seconds_limit_to_sign: 300
+
+services:
+  payments_svc:
+    allowed_ops: [outgoing_transfer, grant_permission, change_limit, add_beneficiary_bulk]
+    channels: [swift, rtgs, cliq]
+  payroll_svc:
+    allowed_ops: [salary_batch]
+    channels: [payroll]
+
+circuit_breaker:
+  windows_seconds: [60, 600]
+  per_account_max_jod_60s: 100000
+  per_channel_max_jod_60s: 250000
+  global_max_jod_60s: 1000000
+  dynamic_k_std: 4
+  channels_simultaneous_alert: 3
+
+sensitive_ops: [grant_permission, change_limit, add_beneficiary_bulk]
+sensitive_rules:
+  new_beneficiary_large_jod: 20000
+  off_hours_large_jod: 50000
+  business_hours: {days: [sun, mon, tue, wed, thu], start: "08:00", end: "16:00", tz: Asia/Amman}
+
+anomaly:
+  enabled: true
+  thresholds_file: guard/anomaly/models/thresholds.json

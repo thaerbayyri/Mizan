@@ -1,40 +1,40 @@
-# P4-B · محاولات كسر الحارس
+# P4-B · Red Team Attempts Against Guard
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-4 (ثائر) |
-| **المرحلة** | 4: التحقق الكامل والأرقام (23 تشرين الثاني) |
-| **البوابة التي تخدمها** | G4 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec4/red-team` |
-| **يعتمد على** | G3 |
+| **Responsible Member** | SEC-4 (Thaer) |
+| **Phase** | 4: Full Verification & Numbers (November 23) |
+| **Gate** | G4 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec4/red-team` |
+| **Depends On** | G3 |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **البوابة G3** متحققة ومسجلة في `docs/GATES.md`. شروطها في `docs/BUILD_SEQUENCE.md`.
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **Gate G3** verified and recorded in `docs/GATES.md`. Requirements are in `docs/BUILD_SEQUENCE.md`.
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec4/red-team
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P4-B: محاولات كسر الحارس`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P4-B: Red Team Attempts Against Guard`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -85,18 +85,18 @@ For any successful bypass, open an issue for the owner with reproduction steps.
 Verify: pytest tests/redteam -m integration
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 pytest tests/redteam -m integration
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- لا توجد مهمة تنتظر هذه المهمة مباشرة. أبلغ القائد SEC-4 عند الدمج.
+- No task depends directly on this one. Notify lead SEC-4 upon merge.
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

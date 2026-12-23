@@ -7,13 +7,13 @@ Shared instructions for **any** AI coding agent (Claude Code, Codex, Gemini CLI,
 Phase 0 foundations are on `main`: the full folder tree (every module is a docstring-only stub naming its owner), `pyproject.toml`, `docker-compose.yml` (redis + postgres only), `Makefile`, CI, `guard/policies.yaml` and the frozen `docs/CONTRACTS.md` with its pydantic mirror `bank/common/contracts.py`. Business logic is built phase by phase (P0 → P5) by 5 people covering 7 tracks, each from their own task files. Do not invent code layout beyond what is described here; the spec is the source of truth.
 
 - Full technical spec (English): [`docs/SPEC.md`](docs/SPEC.md) (copy of `plan/tasks/flow-guard-claude-code-prompt.md`; `docs/TEAM_TASKS.md` and `docs/BUILD_SEQUENCE.md` sit beside it). The folder skeleton with docstring-only stubs (each states its owner) exists since P0-A.
-- Project plan, scenarios, metrics, demo (Arabic): [`خطة مشروع حارس تسلسل العمليات.md`](plan/خطة مشروع حارس تسلسل العمليات.md)
-- Who does what and what each hands over: [`حارس تسلسل العمليات توزيع المهام التفصيلي.md`](plan/tasks/حارس تسلسل العمليات توزيع المهام التفصيلي.md)
+- Project plan, scenarios, metrics, demo: [`project-plan.md`](plan/project-plan.md)
+- Who does what and what each hands over: [`detailed-task-distribution.md`](plan/tasks/detailed-task-distribution.md)
 - One file per task with a ready prompt: [`plan/tasks/`](plan/tasks/README.md) (index by member and by phase)
 - Project overview and team roles: [`README.md`](README.md)
 - **Install, Docker usage, ports, troubleshooting: [`docs/SETUP.md`](docs/SETUP.md). Read it before running anything.**
 
-Docs are written in Arabic. Code, identifiers, commit messages and PR titles' technical parts are English.
+Docs are written in English. Code, identifiers, commit messages and PR titles' technical parts are English.
 
 ## What the product is
 
@@ -35,7 +35,7 @@ guard/       api, state_machine, provenance, attestor, circuit_breaker, sensitiv
 simulator/   normal_day.py (live), offline_generator.py (training data), attacks/
 infra/       nginx (mTLS), certs/, keys/, sql/init.sql, secrets/ (gitignored)
 scripts/     pin_images, verify_audit, run_baseline, run_guarded, report
-dashboard/   Streamlit app (Arabic, RTL)
+dashboard/   Streamlit app (English, LTR; see docs/DECISIONS.md #7)
 tests/       unit/, scenarios/ (12 scenarios, one test each), load/ (Locust)
 docs/        SPEC, CONTRACTS, TEAM_TASKS, BUILD_SEQUENCE, DECISIONS, ARCHITECTURE, DEMO
 ```
@@ -86,7 +86,7 @@ Working now: `setup`, `up`, `down`, `logs`, `test`, `test-int`, `lint`, `fmt`. T
 
 ## Members and tracks
 
-SEC-4 (ثائر, team lead: repo, contracts, bank services, attacks, guard API, integration, red team, demo) · SEC-1 (certs, signer, mTLS/provenance, docs) · SEC-2 (signing keys, payroll, state machine, docs) · SEC-3 (DB schema, audit log, breaker, sensitive ops, Locust) · AI-1 (seed data, offline generator, dashboard, video) · AI-2 (Markov model, clean-machine run) · AI-3 (IsolationForest, thresholds, evaluation, numbers consistency). Details in `README.md` and the distribution doc.
+SEC-4 (Thaer, team lead: repo, contracts, bank services, attacks, guard API, integration, red team, demo) · SEC-1 (certs, signer, mTLS/provenance, docs) · SEC-2 (signing keys, payroll, state machine, docs) · SEC-3 (DB schema, audit log, breaker, sensitive ops, Locust) · AI-1 (seed data, offline generator, dashboard, video) · AI-2 (Markov model, clean-machine run) · AI-3 (IsolationForest, thresholds, evaluation, numbers consistency). Details in `README.md` and the distribution doc.
 
 ## People
 

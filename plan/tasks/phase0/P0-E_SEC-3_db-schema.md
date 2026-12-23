@@ -1,40 +1,40 @@
-# P0-E · مخطط قاعدة البيانات
+# P0-E · Database Schema
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-3 |
-| **المرحلة** | 0: الأساس المشترك (21 تشرين الثاني، 08:30 إلى 12:00) |
-| **البوابة التي تخدمها** | G0 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec3/schema` |
-| **يعتمد على** | P0-A |
+| **Responsible Member** | SEC-3 |
+| **Phase** | 0: Shared Foundation (November 21, 08:30 to 12:00) |
+| **Gate** | G0 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec3/schema` |
+| **Depends On** | P0-A |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P0-A** · هيكل المستودع (M0) (SEC-4 (ثائر)) مدمجة في `main`. الملف: `phase0/P0-A_SEC-4_repo-skeleton.md`
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P0-A** · Repo Skeleton (M0) (SEC-4 (Thaer)) is merged into `main`. File: `phase0/P0-A_SEC-4_repo-skeleton.md`
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec3/schema
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P0-E: مخطط قاعدة البيانات`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P0-E: Database Schema`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -98,20 +98,20 @@ UPDATE on audit_log as guard_app fails, IBAN check rejects bad values.
 Verify: make down && make up && pytest -m integration tests/integration/test_schema.py
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 make down && make up && pytest -m integration tests/integration/test_schema.py
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P1-A** · خدمات البنك ومسجّل الأحداث (M1) (SEC-4 (ثائر))
-- **P1-C** · بوابة التوقيع بالوضع القديم (SEC-1)
-- **P1-D** · سجل التدقيق المتسلسل (SEC-3)
+- **P1-A** · Bank Services & Event Logger (M1) (SEC-4 (Thaer))
+- **P1-C** · Signing Gateway (Legacy Mode) (SEC-1)
+- **P1-D** · Hash-Chained Audit Log (SEC-3)
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

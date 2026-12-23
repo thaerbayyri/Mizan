@@ -1,0 +1,3 @@
+user default off
+user guard_svc on >guard-state-local ~breaker:* ~cb:* ~idem:* ~authorized:* ~feat:* +@all -@dangerous
+user signer_svc on >signer-state-local ~signer:nonce:* +set +get +del +exists +ping

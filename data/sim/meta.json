@@ -1,0 +1,274 @@
+{
+  "seed": 42,
+  "start_date": "2026-11-03",
+  "days": 16,
+  "payroll_day": "2026-11-18",
+  "payments_per_day": {
+    "day_01": 6122,
+    "day_02": 7045,
+    "day_03": 6354,
+    "day_04": 164,
+    "day_05": 147,
+    "day_06": 5228,
+    "day_07": 5076,
+    "day_08": 7488,
+    "day_09": 7884,
+    "day_10": 6702,
+    "day_11": 154,
+    "day_12": 130,
+    "day_13": 8040,
+    "day_14": 7747,
+    "day_15": 9458,
+    "day_16": 9166
+  },
+  "employees": [
+    {
+      "id": "emp-m-001",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-002",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-003",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-004",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-005",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-006",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-007",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-008",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-009",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-010",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-011",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-012",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-013",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-014",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-015",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-016",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-017",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-018",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-019",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-020",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-021",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-022",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-023",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-024",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-025",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-026",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-027",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-028",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-029",
+      "role": "maker"
+    },
+    {
+      "id": "emp-m-030",
+      "role": "maker"
+    },
+    {
+      "id": "emp-c-001",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-002",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-003",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-004",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-005",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-006",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-007",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-008",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-009",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-010",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-011",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-012",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-013",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-014",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-015",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-016",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-017",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-018",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-019",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-020",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-021",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-022",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-023",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-024",
+      "role": "checker"
+    },
+    {
+      "id": "emp-c-025",
+      "role": "checker"
+    },
+    {
+      "id": "emp-r-001",
+      "role": "reviewer"
+    },
+    {
+      "id": "emp-r-002",
+      "role": "reviewer"
+    },
+    {
+      "id": "emp-r-003",
+      "role": "reviewer"
+    },
+    {
+      "id": "emp-r-004",
+      "role": "reviewer"
+    },
+    {
+      "id": "emp-r-005",
+      "role": "reviewer"
+    },
+    {
+      "id": "emp-op-001",
+      "role": "operator"
+    },
+    {
+      "id": "emp-op-002",
+      "role": "operator"
+    }
+  ]
+}

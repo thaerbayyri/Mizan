@@ -1,32 +1,32 @@
-# حارس تسلسل العمليات: برومبتات وكلاء البرمجة لكل مرحلة وعضو
+# Flow Guard: Coding Agent Prompts by Phase and Member
 
-آخر تحديث: 21 تشرين الثاني 2026 · @bmt
+Last updated: Nov 21, 2026 · @bmt
 
-هذا الملف يحتوي البرومبتات الجاهزة لـ Claude Code أو أي وكيل برمجة (Cursor، Codex، Aider...). كل برومبت مكتوب لعضو محدد في مرحلة محددة، ومرتب حسب ملف `flow-guard-build-sequence.md`.
+This file contains ready-to-use prompts for Claude Code or any coding agent (Cursor, Codex, Aider, etc.). Each prompt is written for a specific member in a specific phase, ordered according to `flow-guard-build-sequence.md` (`docs/BUILD_SEQUENCE.md`).
 
 ---
 
-## كيف تستخدم هذا الملف
+## How to Use This File
 
-1. **انتظر البوابة.** لا تبدأ برومبت قبل أن تتحقق بوابة المرحلة السابقة، أو قبل أن يصل ما يعتمد عليه البرومبت (مكتوب فوق كل برومبت).
-2. **افتح الوكيل** في جذر المستودع، على فرعك:
+1. **Wait for the gate.** Do not start a prompt until the previous phase gate is satisfied or its listed dependencies have landed.
+2. **Open the agent** at the repository root on your branch:
    ```bash
    git checkout main && git pull
-   git checkout -b <الفرع المكتوب فوق البرومبت>
+   git checkout -b <branch listed above the prompt>
    ```
-3. **الصق «المقدمة الثابتة»** (القسم التالي) أولاً، ثم الصق البرومبت الخاص بك تحتها مباشرة في نفس الرسالة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. كل برومبت يطلب منه أن يعرض خطة قصيرة أولاً. اقرأها، وصحّحها إذا خرج عن ملفاتك.
-5. **تحقق بنفسك** من أوامر «التحقق» المكتوبة في آخر كل برومبت. لا تكتفِ بقول الوكيل إن كل شيء نجح.
-6. **افتح Pull Request** إلى `main`. القائد SEC-4 يراجع كل PR يلمس مجلد `guard/`.
+3. **Paste the "Fixed Preamble"** (next section) first, then paste your task prompt directly below it in the same message.
+4. **Review the agent's plan** before it writes code. Every prompt asks for a short plan first. Read it and correct it if it drifts outside your owned files.
+5. **Verify yourself** by running the commands listed under "Verify" at the end of each prompt. Do not rely solely on the agent saying everything passed.
+6. **Open a Pull Request** to `main`. Team lead SEC-4 reviews every PR that touches `guard/`.
 
-**قاعدة مهمة:** الوكيل يعدّل ملفاتك أنت فقط. إذا احتاج تعديل ملف يملكه عضو آخر، يتوقف ويكتب ما يحتاجه في وصف الـ PR، ثم تتكلم أنت مع ذلك العضو.
+**Important rule:** The agent modifies only your owned files. If it needs a change in a file owned by another member, it stops and notes the required change in the PR description, and you coordinate with that owner.
 
 ---
 
-## المقدمة الثابتة (تُلصق قبل كل برومبت)
+## Fixed Preamble (Paste Before Every Prompt)
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -57,37 +57,37 @@ Rules:
 
 ---
 
-## خريطة البرومبتات
+## Prompt Map
 
-كل سطر برومبت واحد، والأرقام تطابق ملف تسلسل البناء.
+Each cell is one prompt ID matching the build sequence document.
 
-| المرحلة | SEC-4 (ثائر) | SEC-1 | SEC-2 | SEC-3 | AI-1 | AI-2 | AI-3 |
+| Phase | SEC-4 (Thaer) | SEC-1 | SEC-2 | SEC-3 | AI-1 | AI-2 | AI-3 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | P0-A، P0-B | P0-C | P0-D | P0-E | P0-F | P0-G | P0-H |
-| 1 | P1-A | P1-C | P1-B | P1-D، P1-E | P1-F | P1-G | P1-H |
-| 2 | P2-A، P2-E | P2-C، P2-D | P2-B | P2-F | P2-J | P2-G | P2-H |
-| 3 | P3-F | — | — | P3-D | P3-E | P3-A | P3-B، P3-C |
-| 4 | P4-A، P4-B | P4-F | P4-F | P4-C | P4-D | P4-G | P4-E |
+| 0 | P0-A, P0-B | P0-C | P0-D | P0-E | P0-F | P0-G | P0-H |
+| 1 | P1-A | P1-C | P1-B | P1-D, P1-E | P1-F | P1-G | P1-H |
+| 2 | P2-A, P2-E | P2-C, P2-D | P2-B | P2-F | P2-J | P2-G | P2-H |
+| 3 | P3-F | — | — | P3-D | P3-E | P3-A | P3-B, P3-C |
+| 4 | P4-A, P4-B | P4-F | P4-F | P4-C | P4-D | P4-G | P4-E |
 | 5 | P5-A | — | — | — | P5-B | — | — |
 
 ---
 
-# المرحلة 0: الأساس المشترك
+# Phase 0: Shared Foundations
 
-**الوقت:** 21 تشرين الثاني، من 08:30 إلى 12:00. **البوابة:** G0.
+**Time:** Nov 21, 08:30 to 12:00. **Gate:** G0.
 
 ---
 
-### P0-A · SEC-4 (ثائر) · هيكل المستودع (M0)
+### P0-A · SEC-4 (Thaer) · Repository Skeleton (M0)
 
-**الفرع:** `main` مباشرة، لأن المستودع لم يُنشأ بعد. هذا الاستثناء الوحيد.
-**يعتمد على:** لا شيء.
-**قبل التشغيل:** انسخ الملفات الثلاثة إلى `docs/`:
-- `flow-guard-claude-code-prompt.md` باسم `docs/SPEC.md`
-- `flow-guard-team-tasks.md` باسم `docs/TEAM_TASKS.md`
-- `flow-guard-build-sequence.md` باسم `docs/BUILD_SEQUENCE.md`
+**Branch:** `main` directly (only exception, because the repo does not exist yet).
+**Depends on:** None.
+**Before running:** Copy the three documents into `docs/`:
+- `flow-guard-claude-code-prompt.md` as `docs/SPEC.md`
+- `flow-guard-team-tasks.md` as `docs/TEAM_TASKS.md`
+- `flow-guard-build-sequence.md` as `docs/BUILD_SEQUENCE.md`
 
-لا تلصق المقدمة الثابتة هنا، لأن ملف `CONTRACTS.md` غير موجود بعد. الصق هذا البرومبت وحده.
+Do not paste the Fixed Preamble here because `CONTRACTS.md` does not exist yet. Paste this prompt alone.
 
 ```text
 Read docs/SPEC.md, docs/TEAM_TASKS.md and docs/BUILD_SEQUENCE.md fully.
@@ -120,17 +120,17 @@ Create:
 Do not create docs/CONTRACTS.md — that is a separate task.
 
 Verify:
-- docker compose up -d && docker compose ps   → redis and postgres healthy
-- make lint && make test                       → passes (zero or trivial tests is fine)
+- docker compose up -d && docker compose ps   -> redis and postgres healthy
+- make lint && make test                       -> passes (zero or trivial tests is fine)
 Then commit "repo: M0 skeleton".
 ```
 
 ---
 
-### P0-B · SEC-4 (ثائر) · ملف العقود المشتركة
+### P0-B · SEC-4 (Thaer) · Shared Contracts Document
 
-**الفرع:** `sec4/contracts`.
-**يعتمد على:** P0-A، واجتماع العقود الذي يستغرق 30 دقيقة.
+**Branch:** `sec4/contracts`.
+**Depends on:** P0-A and the 30-minute contracts meeting.
 
 ```text
 Task: create docs/CONTRACTS.md — the frozen interfaces between the AI team and the security team.
@@ -160,9 +160,9 @@ Verify: pytest tests/unit/test_contracts.py
 
 ---
 
-### P0-C · SEC-1 · الشهادات المحلية
+### P0-C · SEC-1 · Local Certificates
 
-**الفرع:** `sec1/certs`. **يعتمد على:** P0-A.
+**Branch:** `sec1/certs`. **Depends on:** P0-A.
 
 ```text
 Task (SEC-1, files you own: infra/certs/gen_certs.sh, infra/certs/README.md,
@@ -191,9 +191,9 @@ Verify: bash infra/certs/gen_certs.sh && pytest tests/unit/test_certs.py
 
 ---
 
-### P0-D · SEC-2 · التوقيع والمفاتيح
+### P0-D · SEC-2 · Signing and Keys
 
-**الفرع:** `sec2/signing`. **يعتمد على:** P0-B.
+**Branch:** `sec2/signing`. **Depends on:** P0-B.
 
 ```text
 Task (SEC-2, files you own: bank/common/signing.py, bank/common/canonical.py,
@@ -225,9 +225,9 @@ Verify: python infra/keys/gen_keys.py && pytest tests/unit/test_signing.py
 
 ---
 
-### P0-E · SEC-3 · مخطط قاعدة البيانات
+### P0-E · SEC-3 · Database Schema
 
-**الفرع:** `sec3/schema`. **يعتمد على:** P0-A.
+**Branch:** `sec3/schema`. **Depends on:** P0-A.
 
 ```text
 Task (SEC-3, files you own: infra/sql/init.sql, infra/sql/roles.sql, tests/integration/test_schema.py):
@@ -265,9 +265,9 @@ Verify: make down && make up && pytest -m integration tests/integration/test_sch
 
 ---
 
-### P0-F · AI-1 · البيانات الأساسية للبنك
+### P0-F · AI-1 · Bank Seed Master Data
 
-**الفرع:** `ai1/seed`. **يعتمد على:** P0-B.
+**Branch:** `ai1/seed`. **Depends on:** P0-B.
 
 ```text
 Task (AI-1, files you own: simulator/seed_data.py, simulator/common.py, tests/unit/test_seed.py):
@@ -295,9 +295,9 @@ Verify: python simulator/seed_data.py --seed 42 --out data/seed && pytest tests/
 
 ---
 
-### P0-G · AI-2 · عينة الأحداث اليدوية
+### P0-G · AI-2 · Hand-Designed Sample Events
 
-**الفرع:** `ai2/fixtures`. **يعتمد على:** P0-B.
+**Branch:** `ai2/fixtures`. **Depends on:** P0-B.
 
 ```text
 Task (AI-2, files you own: tests/fixtures/sample_events.json, tests/fixtures/make_samples.py,
@@ -323,9 +323,9 @@ Verify: python tests/fixtures/make_samples.py && pytest tests/unit/test_fixtures
 
 ---
 
-### P0-H · AI-3 · واجهة النموذج والنسخة الوهمية
+### P0-H · AI-3 · Model Interface and Stub
 
-**الفرع:** `ai3/interface`. **يعتمد على:** P0-B.
+**Branch:** `ai3/interface`. **Depends on:** P0-B.
 
 ```text
 Task (AI-3, files you own: guard/anomaly/__init__.py, guard/anomaly/stub.py,
@@ -338,7 +338,7 @@ guard/anomaly/README.md, tests/unit/test_anomaly_interface.py):
    If the combined backend fails to load its model files, log an error and fall back to the stub,
    but set a module-level flag MODEL_DEGRADED=True that the guard can expose on /health.
    Any exception inside score() must be caught by a wrapper that returns
-   AnomalyResult(score=1.0, is_anomalous=True, top_factors=["تعذّر تقييم النموذج"], model="error")
+   AnomalyResult(score=1.0, is_anomalous=True, top_factors=["model evaluation failed"], model="error")
    so that the guard HOLDs rather than ALLOWs.
 2. stub.py: always returns score 0.0, is_anomalous False, model "stub".
 3. README.md: how the security team should call it, and the latency budget.
@@ -351,15 +351,15 @@ Verify: pytest tests/unit/test_anomaly_interface.py
 
 ---
 
-# المرحلة 1: البنك الوهمي والبيانات
+# Phase 1: Mock Bank and Data
 
-**الوقت:** 21 تشرين الثاني، من 12:00 إلى 22:00. **البوابة:** G1.
+**Time:** Nov 21, 12:00 to 22:00. **Gate:** G1.
 
 ---
 
-### P1-A · SEC-4 (ثائر) · خدمات البنك ومسجّل الأحداث (M1)
+### P1-A · SEC-4 (Thaer) · Bank Services and Event Recorder (M1)
 
-**الفرع:** `sec4/bank`. **يعتمد على:** G0 (التوقيع P0-D، والمخطط P0-E).
+**Branch:** `sec4/bank`. **Depends on:** G0 (signing P0-D, schema P0-E).
 
 ```text
 Task (SEC-4, files you own: bank/common/{config.py,bus.py,db.py,clock.py,service_base.py},
@@ -399,9 +399,9 @@ Verify: make up && pytest -m integration tests/integration/test_e2e_payment.py
 
 ---
 
-### P1-B · SEC-2 · خدمة الرواتب ومراجعة الأحداث
+### P1-B · SEC-2 · Payroll Service and Event Audit
 
-**الفرع:** `sec2/payroll`. **يعتمد على:** P1-A (يمكن البدء عند دمج `service_base.py`).
+**Branch:** `sec2/payroll`. **Depends on:** P1-A (can start once `service_base.py` is merged).
 
 ```text
 Task (SEC-2, files you own: bank/payroll_svc.py, tests/unit/test_emitters.py,
@@ -421,9 +421,9 @@ Verify: pytest tests/unit/test_emitters.py && pytest -m integration tests/integr
 
 ---
 
-### P1-C · SEC-1 · بوابة التوقيع بالوضع القديم
+### P1-C · SEC-1 · Signing Gateway (Legacy Mode)
 
-**الفرع:** `sec1/signer-legacy`. **يعتمد على:** P0-C، P0-D، P0-E.
+**Branch:** `sec1/signer-legacy`. **Depends on:** P0-C, P0-D, P0-E.
 
 ```text
 Task (SEC-1, files you own: bank/signer_gateway.py, tests/integration/test_signer_legacy.py,
@@ -448,9 +448,9 @@ Verify: pytest -m integration tests/integration/test_signer_legacy.py
 
 ---
 
-### P1-D · SEC-3 · سجل التدقيق المتسلسل
+### P1-D · SEC-3 · Hash-Chained Audit Log
 
-**الفرع:** `sec3/audit`. **يعتمد على:** P0-E.
+**Branch:** `sec3/audit`. **Depends on:** P0-E.
 
 ```text
 Task (SEC-3, files you own: guard/audit_log.py, scripts/verify_audit.py,
@@ -475,9 +475,9 @@ Verify: pytest tests/unit/test_audit_chain.py && pytest -m integration tests/sce
 
 ---
 
-### P1-E · SEC-3 · قاطع الدائرة بالحدود الثابتة
+### P1-E · SEC-3 · Circuit Breaker (Static Limits)
 
-**الفرع:** `sec3/breaker`. **يعتمد على:** G0.
+**Branch:** `sec3/breaker`. **Depends on:** G0.
 
 ```text
 Task (SEC-3, files you own: guard/circuit_breaker.py, tests/unit/test_circuit_breaker.py):
@@ -488,7 +488,7 @@ arrive in phase 3 — design a `Thresholds` provider interface so baselines can 
   score = epoch ms, member = "<payment_id>:<amount>"; trim old members on each call; use a
   Lua script or MULTI pipeline so check+record is atomic.
 - Injectable clock (callable returning epoch ms) for tests.
-- check_and_record(req) -> Trip(level, reason_codes, metrics) where level ∈ NORMAL, HOLD_NEW,
+- check_and_record(req) -> Trip(level, reason_codes, metrics) where level in NORMAL, HOLD_NEW,
   CHANNEL_FROZEN, GLOBAL_FROZEN. Escalation: first breach of a channel limit -> HOLD_NEW for that
   channel; a second breach within 10 minutes -> CHANNEL_FROZEN; >= channels_simultaneous_alert
   channels breaching in the same 60 s -> GLOBAL_FROZEN with MULTI_CHANNEL_OUTFLOW.
@@ -505,9 +505,9 @@ Verify: pytest tests/unit/test_circuit_breaker.py
 
 ---
 
-### P1-F · AI-1 · مولّد الأيام المحاكاة ⚠️ موعد صارم الليلة
+### P1-F · AI-1 · Offline Day Generator (Strict Deadline Tonight)
 
-**الفرع:** `ai1/generator`. **يعتمد على:** P0-F.
+**Branch:** `ai1/generator`. **Depends on:** P0-F.
 
 ```text
 Task (AI-1, files you own: simulator/offline_generator.py, simulator/distributions.py,
@@ -548,9 +548,9 @@ If time is short, deliver days 01–03 first, push, notify AI-2 and AI-3, then c
 
 ---
 
-### P1-G · AI-2 · رموز الأحداث ونسخة Markov الأولى
+### P1-G · AI-2 · Event Tokens and Initial Markov Model
 
-**الفرع:** `ai2/markov`. **يعتمد على:** P0-G.
+**Branch:** `ai2/markov`. **Depends on:** P0-G.
 
 ```text
 Task (AI-2, files you own: guard/anomaly/tokens.py, guard/anomaly/markov.py,
@@ -568,23 +568,23 @@ tests/unit/test_markov.py):
      score(tokens) -> (percentile in [0,1] vs training score distribution, top_factors).
    - First-order transitions per service_id, Laplace smoothing alpha=1 over the vocabulary,
      unseen tokens map to "<UNK>".
-   - top_factors: the 2 lowest-probability transitions, translated to Arabic via a dict in
-     markov.py, e.g. ("APPROVED|...|h=night", "pair=new") -> "موافقة ليلية من زوج موظفين لم يعملا معاً من قبل".
-     Never expose raw tokens to the user.
+   - top_factors: the 2 lowest-probability transitions, translated to readable Arabic text via a
+     dict in markov.py (e.g. ("APPROVED|...|h=night", "pair=new") -> nighttime approval by a pair
+     that has never worked together). Never expose raw tokens to the user.
    - save(path)/load(path) with joblib.
    Train now on tests/fixtures/sample_events.json only.
 
 Tests: collusion samples score higher than all normal samples; scoring is deterministic;
-score() < 2 ms per chain; top_factors are Arabic strings without "|" or "=".
+score() < 2 ms per chain; top_factors are readable strings without "|" or "=".
 
 Verify: pytest tests/unit/test_markov.py
 ```
 
 ---
 
-### P1-H · AI-3 · الخصائص ونسخة Isolation Forest الأولى
+### P1-H · AI-3 · Features and Initial Isolation Forest
 
-**الفرع:** `ai3/iforest`. **يعتمد على:** P0-G، P0-H.
+**Branch:** `ai3/iforest`. **Depends on:** P0-G, P0-H.
 
 ```text
 Task (AI-3, files you own: guard/anomaly/features.py, guard/anomaly/iforest.py,
@@ -600,8 +600,8 @@ tests/unit/test_features.py, tests/unit/test_iforest.py):
      record_event(event, redis) to feed it.
    - A parity test helper proving offline and live give identical vectors for the same events.
 2. iforest.py: class IForestModel: fit(df), score(vector) -> (score in [0,1] where higher = more
-   anomalous, top_factors in Arabic naming the 2 features most above their training p99,
-   e.g. "عدد مستفيدين مختلفين أعلى بكثير من المعتاد"), save/load with joblib.
+   anomalous, top_factors naming the 2 features most above their training p99, e.g. distinct
+   beneficiaries much higher than normal), save/load with joblib.
    IsolationForest(n_estimators=200, contamination="auto", random_state=42).
    Train now on tests/fixtures/sample_events.json.
 
@@ -613,15 +613,15 @@ Verify: pytest tests/unit/test_features.py tests/unit/test_iforest.py
 
 ---
 
-# المرحلة 2: الهجوم والحارس الحتمي
+# Phase 2: Attack and Deterministic Guard
 
-**الوقت:** 21 تشرين الثاني ليلاً حتى 22 تشرين الثاني الساعة 14:00. **البوابة:** G2، وهي أهم بوابة.
+**Time:** Nov 21 night through Nov 22, 14:00. **Gate:** G2 (the most critical gate).
 
 ---
 
-### P2-A · SEC-4 (ثائر) · الحاوية الدخيلة وخط الأساس للهجوم
+### P2-A · SEC-4 (Thaer) · Rogue Container and Attack Baseline
 
-**الفرع:** `sec4/attack`. **يعتمد على:** G1.
+**Branch:** `sec4/attack`. **Depends on:** G1.
 
 ```text
 Task (SEC-4, files you own: simulator/attacks/rogue/Dockerfile, simulator/attacks/rogue/attacker.py,
@@ -646,14 +646,14 @@ Reproduce the Binance pattern from docs/SPEC.md §5.12:
 
 Integration test: in legacy mode the replay for 10 s yields loss_jod > 0 and successful > 0.
 
-Verify: make baseline   → results/baseline.json shows a large loss
+Verify: make baseline   -> results/baseline.json shows a large loss
 ```
 
 ---
 
-### P2-B · SEC-2 · السياسات وآلة الحالات ومنع التكرار
+### P2-B · SEC-2 · Policies, State Machine, and Idempotency
 
-**الفرع:** `sec2/state-machine`. **يعتمد على:** P0-D (يمكن البدء من المرحلة 1).
+**Branch:** `sec2/state-machine`. **Depends on:** P0-D (can start during Phase 1).
 
 ```text
 Task (SEC-2, files you own: guard/policies.py, guard/state_machine.py, guard/idempotency.py,
@@ -685,9 +685,9 @@ Verify: pytest tests/unit/test_policies.py tests/unit/test_state_machine.py -m "
 
 ---
 
-### P2-C · SEC-1 · mTLS وإثبات المصدر
+### P2-C · SEC-1 · mTLS and Provenance Attestation
 
-**الفرع:** `sec1/provenance`. **يعتمد على:** P0-C. ابدأ فوراً، فالمنطق كله قابل للاختبار بنسخة وهمية من المُصدِّق. أما اختبار السيناريو 1 الكامل فيحتاج واجهة الحارس التي يبنيها SEC-4 بالتوازي.
+**Branch:** `sec1/provenance`. **Depends on:** P0-C. Start immediately — all logic is testable with a fake attestor. Full scenario 1 test requires the guard API built in parallel by SEC-4.
 
 ```text
 Task (SEC-1, files you own: infra/nginx/guard.conf, infra/nginx/signer.conf, guard/attestor.py,
@@ -723,9 +723,9 @@ Verify: make setup && python scripts/pin_images.py && pytest tests/unit/test_pro
 
 ---
 
-### P2-D · SEC-1 · بوابة التوقيع بالوضع المحمي
+### P2-D · SEC-1 · Signing Gateway (Guarded Mode)
 
-**الفرع:** `sec1/signer-guarded`. **يعتمد على:** P2-C، P0-D، وتصريح التوقيع من P2-E.
+**Branch:** `sec1/signer-guarded`. **Depends on:** P2-C, P0-D, and signing token from P2-E.
 
 ```text
 Task (SEC-1, files you own: bank/signer_gateway.py, tests/integration/test_signer_guarded.py,
@@ -749,9 +749,9 @@ Verify: pytest -m integration tests/integration/test_signer_guarded.py tests/sce
 
 ---
 
-### P2-E · SEC-4 (ثائر) · واجهة الحارس ومنطق القرار
+### P2-E · SEC-4 (Thaer) · Guard API and Decision Logic
 
-**الفرع:** `sec4/guard-api`. **يعتمد على:** P2-B، و`provenance.py` من P2-C، وP1-D، وP1-E، وP0-H.
+**Branch:** `sec4/guard-api`. **Depends on:** P2-B, `provenance.py` from P2-C, P1-D, P1-E, and P0-H.
 
 ```text
 Task (SEC-4, files you own: guard/api.py, guard/decision.py, guard/reasons.py, guard/token.py,
@@ -776,7 +776,7 @@ tests/unit/test_reasons.py, tests/integration/test_guard_flow.py):
 
 Tests: unit tests for decision ordering with fakes (e.g. untrusted source short-circuits before
 state machine; exception -> BLOCK; audit written for every outcome). Integration: normal payment
-through the guard in guarded mode settles; payment without approval -> BLOCK with Arabic reason.
+through the guard in guarded mode settles; payment without approval -> BLOCK with reason.
 
 Verify: pytest tests/unit/test_decision.py tests/unit/test_reasons.py
         SIGNER_MODE=guarded make up && pytest -m integration tests/integration/test_guard_flow.py
@@ -785,9 +785,9 @@ Verify: pytest tests/unit/test_decision.py tests/unit/test_reasons.py
 
 ---
 
-### P2-F · SEC-3 · العمليات الحساسة وقائمة المراجعة وربط قاطع الدائرة
+### P2-F · SEC-3 · Sensitive Operations, Review Queue, and Circuit Breaker Routes
 
-**الفرع:** `sec3/sensitive-review`. **يعتمد على:** P2-E.
+**Branch:** `sec3/sensitive-review`. **Depends on:** P2-E.
 
 ```text
 Task (SEC-3, files you own: guard/sensitive_ops.py, guard/review.py, guard/api_review.py
@@ -812,9 +812,9 @@ Verify: pytest tests/unit/test_sensitive_ops.py && pytest -m integration tests/i
 
 ---
 
-### P2-G · AI-2 · تدريب Markov على البيانات الحقيقية
+### P2-G · AI-2 · Train Markov on Real Simulated Data
 
-**الفرع:** `ai2/markov-real`. **يعتمد على:** P1-F (بيانات المحاكاة).
+**Branch:** `ai2/markov-real`. **Depends on:** P1-F (simulated data).
 
 ```text
 Task (AI-2, files you own: guard/anomaly/markov.py, guard/anomaly/train_markov.py,
@@ -836,9 +836,9 @@ Verify: python guard/anomaly/train_markov.py --data data/sim && pytest tests/uni
 
 ---
 
-### P2-H · AI-3 · تدريب Isolation Forest وملف الحدود الطبيعية
+### P2-H · AI-3 · Train Isolation Forest and Generate `baselines.json`
 
-**الفرع:** `ai3/iforest-real`. **يعتمد على:** P1-F (بيانات المحاكاة).
+**Branch:** `ai3/iforest-real`. **Depends on:** P1-F (simulated data).
 
 ```text
 Task (AI-3, files you own: guard/anomaly/iforest.py, guard/anomaly/baselines.py,
@@ -862,9 +862,9 @@ Verify: python guard/anomaly/train_iforest.py --data data/sim && python -m guard
 
 ---
 
-### P2-J · AI-1 · هيكل لوحة المراقبة
+### P2-J · AI-1 · Monitoring Dashboard Skeleton
 
-**الفرع:** `ai1/dashboard`. **يعتمد على:** P1-A، P1-C. وواجهة `/decisions` من P2-E عند دمجها.
+**Branch:** `ai1/dashboard`. **Depends on:** P1-A, P1-C, and `/decisions` from P2-E when merged.
 
 ```text
 Task (AI-1, files you own: dashboard/app.py, dashboard/components/*.py, dashboard/Dockerfile,
@@ -875,9 +875,9 @@ right; use a font that supports Arabic such as "Noto Kufi Arabic" bundled locall
 runtime). Auto-refresh every 1 s (streamlit autorefresh via st.rerun with a timer, no external
 component that needs internet).
 Version 1 (this task):
-- Mode banner: "الوضع: بدون حارس" (red) or "الوضع: محمي بالحارس" (green) from env SIGNER_MODE.
-- Big counters: «المبلغ المسروق» (signer /stats loss_jod), «المبلغ الذي تمت حمايته»
-  (sum of amounts in BLOCK/FREEZE decisions), «عدد العمليات».
+- Mode banner: unguarded mode (red) or guarded mode (green) from env SIGNER_MODE.
+- Big counters: Amount Stolen (signer /stats loss_jod), Amount Protected
+  (sum of amounts in BLOCK/FREEZE decisions), and Total Operations.
 - Live table of the last 50 decisions from guard GET /decisions (time, service, channel, amount,
   decision colored ALLOW green / HOLD amber / BLOCK red / FREEZE dark red, Arabic reason).
   If the guard is not running (legacy mode), show the last 50 ledger rows instead.
@@ -889,15 +889,15 @@ docs/figures/dashboard_v1.png.
 
 ---
 
-# المرحلة 3: دمج الذكاء الاصطناعي
+# Phase 3: AI Integration
 
-**الوقت:** 22 تشرين الثاني، من 14:00 إلى 23:00. **البوابة:** G3.
+**Time:** Nov 22, 14:00 to 23:00. **Gate:** G3.
 
 ---
 
-### P3-A · AI-2 · تسليم Markov النهائي
+### P3-A · AI-2 · Final Markov Delivery
 
-**الفرع:** `ai2/markov-final`. **يعتمد على:** P2-G.
+**Branch:** `ai2/markov-final`. **Depends on:** P2-G.
 
 ```text
 Task (AI-2, files you own: guard/anomaly/markov.py, guard/anomaly/tokens.py,
@@ -918,9 +918,9 @@ Verify: pytest tests/unit/test_markov.py tests/scenarios/test_09_collusion.py -m
 
 ---
 
-### P3-B · AI-3 · الدمج وضبط العتبة والربط بالحارس
+### P3-B · AI-3 · Combined Model, Threshold Calibration, and Guard Wiring
 
-**الفرع:** `ai3/combined`. **يعتمد على:** P3-A، P2-H.
+**Branch:** `ai3/combined`. **Depends on:** P3-A, P2-H.
 
 ```text
 Task (AI-3, files you own: guard/anomaly/combined.py, guard/anomaly/train.py,
@@ -933,7 +933,7 @@ models/thresholds.json):
    window via features.record_event for each authorize call.
 2. train.py: one entry point running offline_generator (if data missing) -> train_markov ->
    train_iforest -> baselines -> threshold calibration on day_13 so that the share of PAYMENTS
-   held because of the model is ≤ 0.4%. Write models/thresholds.json
+   held because of the model is <= 0.4%. Write models/thresholds.json
    {"markov": t1, "iforest": t2, "calibrated_on": "day_13", "target_hold_rate": 0.004,
    "achieved_hold_rate": x}.
 3. Make ANOMALY_BACKEND=combined the default in docker-compose for the guard, with the models
@@ -947,9 +947,9 @@ Verify: make train && ANOMALY_BACKEND=combined make up && python simulator/norma
 
 ---
 
-### P3-C · AI-3 · التقييم واختبارات السيناريوهات 6 و9 و10
+### P3-C · AI-3 · Evaluation and Scenarios 6, 9, and 10
 
-**الفرع:** `ai3/eval`. **يعتمد على:** P3-B، P3-E.
+**Branch:** `ai3/eval`. **Depends on:** P3-B, P3-E.
 
 ```text
 Task (AI-3, files you own: guard/anomaly/evaluate.py, results/ai_eval.md,
@@ -972,9 +972,9 @@ Verify: python -m guard.anomaly.evaluate && pytest -m scenario -k "06 or 09 or 1
 
 ---
 
-### P3-D · SEC-3 · الحدود الديناميكية للقاطع والسيناريو 7
+### P3-D · SEC-3 · Dynamic Breaker Thresholds and Scenario 7
 
-**الفرع:** `sec3/dynamic-breaker`. **يعتمد على:** P2-H (`baselines.json`).
+**Branch:** `sec3/dynamic-breaker`. **Depends on:** P2-H (`baselines.json`).
 
 ```text
 Task (SEC-3, files you own: guard/circuit_breaker.py, tests/unit/test_circuit_breaker.py,
@@ -989,7 +989,7 @@ tests/scenarios/test_07_multichannel.py):
    tripped_at, reasons.
 4. Scenario 07 (integration): the attack replay on swift+rtgs+cliq through an APPROVED source
    (bypass provenance by using a pinned test image so we test the breaker alone) ->
-   GLOBAL_FROZEN within ≤ 5 s of the first breach; all further requests FREEZE; reset needs two
+   GLOBAL_FROZEN within <= 5 s of the first breach; all further requests FREEZE; reset needs two
    operators.
 
 Verify: pytest tests/unit/test_circuit_breaker.py && pytest -m "integration and scenario" -k 07
@@ -997,9 +997,9 @@ Verify: pytest tests/unit/test_circuit_breaker.py && pytest -m "integration and 
 
 ---
 
-### P3-E · AI-1 · بيانات هجمات السيناريوهين 6 و9
+### P3-E · AI-1 · Attack Scenario Data for 6 and 9
 
-**الفرع:** `ai1/scenario-data`. **يعتمد على:** P1-F.
+**Branch:** `ai1/scenario-data`. **Depends on:** P1-F.
 
 ```text
 Task (AI-1, files you own: simulator/attacks/scenarios.py, tests/unit/test_scenario_generators.py):
@@ -1021,9 +1021,9 @@ Verify: pytest tests/unit/test_scenario_generators.py
 
 ---
 
-### P3-F · SEC-4 (ثائر) · مراجعة الدمج
+### P3-F · SEC-4 (Thaer) · Integration Review
 
-**الفرع:** `sec4/integration`. **يعتمد على:** P3-B، P3-D.
+**Branch:** `sec4/integration`. **Depends on:** P3-B, P3-D.
 
 ```text
 Task (SEC-4, review + glue only; files you own: guard/decision.py, guard/api.py, Makefile,
@@ -1043,15 +1043,15 @@ Verify: make test && make test-int
 
 ---
 
-# المرحلة 4: التحقق الكامل والأرقام
+# Phase 4: Full Verification and Metrics
 
-**الوقت:** 23 تشرين الثاني. **البوابة:** G4.
+**Time:** Nov 23. **Gate:** G4.
 
 ---
 
-### P4-A · SEC-4 (ثائر) · الهجوم مع الحارس والتقرير
+### P4-A · SEC-4 (Thaer) · Guarded Attack Run and Final Report
 
-**الفرع:** `sec4/report`. **يعتمد على:** G3.
+**Branch:** `sec4/report`. **Depends on:** G3.
 
 ```text
 Task (SEC-4, files you own: scripts/run_guarded.py, scripts/report.py, scripts/run_all_scenarios.py,
@@ -1065,7 +1065,7 @@ results/*):
    - Table of 12 scenarios: #, scenario, control, expected, actual, PASS/FAIL (from the XML).
    - The 4 metrics: loss vs baseline (% of baseline), detection time, false positives
      (from results/ai_eval.md data, not retyped), p95 latency (from results/bench.json).
-   - Comparison line with Binance: 20:05 → ~22:30 UTC manual stop vs our detection_seconds.
+   - Comparison line with Binance: 20:05 -> ~22:30 UTC manual stop vs our detection_seconds.
    - Honest notes: simulated data; any missed target stated plainly.
 
 Verify: make baseline && make guarded && python scripts/run_all_scenarios.py && python scripts/report.py
@@ -1073,9 +1073,9 @@ Verify: make baseline && make guarded && python scripts/run_all_scenarios.py && 
 
 ---
 
-### P4-B · SEC-4 (ثائر) · محاولات كسر الحارس
+### P4-B · SEC-4 (Thaer) · Red Team Attempts
 
-**الفرع:** `sec4/red-team`. **يعتمد على:** G3.
+**Branch:** `sec4/red-team`. **Depends on:** G3.
 
 ```text
 Task (SEC-4, files you own: tests/redteam/*.py, docs/RED_TEAM.md):
@@ -1089,7 +1089,7 @@ docs/RED_TEAM.md (attempt | expected | result | fix/owner):
 3. Replay a captured guard->signer token; use an expired token; modify amount after signing.
 4. Event signed by limits_svc claiming type APPROVED; event with valid signature but altered
    payment_id.
-5. Split a 600,000 JOD transfer into 600 × 1,000 JOD with valid approvals.
+5. Split a 600,000 JOD transfer into 600 x 1,000 JOD with valid approvals.
 6. Hammer /authorize while restarting the guard container: no ALLOW may be issued without an
    audit row; signer must reject during downtime.
 7. Try to edit guard/policies.yaml inside the running container (read-only filesystem expected).
@@ -1100,9 +1100,9 @@ Verify: pytest tests/redteam -m integration
 
 ---
 
-### P4-C · SEC-3 · قياس الأداء بـ Locust
+### P4-C · SEC-3 · Load Benchmarking with Locust
 
-**الفرع:** `sec3/bench`. **يعتمد على:** G3.
+**Branch:** `sec3/bench`. **Depends on:** G3.
 
 ```text
 Task (SEC-3, files you own: tests/load/locustfile.py, scripts/bench.py, Makefile target bench
@@ -1113,7 +1113,7 @@ Task (SEC-3, files you own: tests/load/locustfile.py, scripts/bench.py, Makefile
    the /authorize request.
 2. scripts/bench.py: runs locust headless (e.g. 50 users, spawn 10/s, 2 minutes), parses the
    stats CSV, writes results/bench.json {p50_ms, p95_ms, p99_ms, rps, errors} for /authorize only.
-3. If p95 ≥ 50 ms: profile (py-spy or cProfile) and write findings to docs/PERF.md with the
+3. If p95 >= 50 ms: profile (py-spy or cProfile) and write findings to docs/PERF.md with the
    top 3 hotspots and owners.
 
 Verify: make bench && cat results/bench.json
@@ -1121,9 +1121,9 @@ Verify: make bench && cat results/bench.json
 
 ---
 
-### P4-D · AI-1 · إكمال لوحة المراقبة
+### P4-D · AI-1 · Complete Monitoring Dashboard
 
-**الفرع:** `ai1/dashboard-final`. **يعتمد على:** P2-J، P2-F، P3-D.
+**Branch:** `ai1/dashboard-final`. **Depends on:** P2-J, P2-F, P3-D.
 
 ```text
 Task (AI-1, files you own: dashboard/*):
@@ -1132,14 +1132,14 @@ Complete the dashboard for the live demo:
 - Circuit breaker panel: per channel + global level with colors and the Arabic reason; two-person
   reset form (operator id 1, operator id 2) calling POST /breaker/reset twice.
 - Review queue: pending HOLDs with reasons; approve/reject with reviewer id.
-- Audit panel: head hash, row count, button "التحقق من سلامة السجل" running the verify logic
+- Audit panel: head hash, row count, button "Verify audit integrity" running the verify logic
   (call scripts/verify_audit.py as a module) and showing OK or the broken row.
 - Live loss chart over time (loss_jod per second) — this is the key visual of the demo:
   in legacy mode it climbs steeply; in guarded mode it stays flat.
 - Decision rate chart by type.
 - "Demo controls" sidebar hidden behind env DEMO_CONTROLS=1: buttons to start normal traffic,
   start the attack, toggle mode (these call make targets via subprocess).
-Everything must work offline. Test at 1280×720 (projector resolution).
+Everything must work offline. Test at 1280x720 (projector resolution).
 
 Verify: run make demo-dry (or manually: normal traffic + attack in both modes) and save
 screenshots docs/figures/dashboard_legacy.png and dashboard_guarded.png.
@@ -1147,9 +1147,9 @@ screenshots docs/figures/dashboard_legacy.png and dashboard_guarded.png.
 
 ---
 
-### P4-E · AI-3 · توحيد الأرقام
+### P4-E · AI-3 · Numbers Consistency Check
 
-**الفرع:** `ai3/numbers`. **يعتمد على:** P4-A.
+**Branch:** `ai3/numbers`. **Depends on:** P4-A.
 
 ```text
 Task (AI-3, files you own: guard/anomaly/evaluate.py, tests/unit/test_numbers_consistency.py):
@@ -1164,9 +1164,9 @@ Verify: pytest tests/unit/test_numbers_consistency.py
 
 ---
 
-### P4-F · SEC-1 وSEC-2 · التوثيق
+### P4-F · SEC-1 and SEC-2 · Documentation
 
-**الفرع:** `sec1/docs` أو `sec2/docs`. **يعتمد على:** G3.
+**Branch:** `sec1/docs` or `sec2/docs`. **Depends on:** G3.
 
 ```text
 Task (SEC-1 writes docs/ARCHITECTURE.md and the provenance/mTLS parts of docs/DECISIONS.md;
@@ -1189,9 +1189,9 @@ Verify: render Mermaid locally (mermaid-cli if installed) or check on GitHub pre
 
 ---
 
-### P4-G · AI-2 · التشغيل من الصفر على جهاز نظيف
+### P4-G · AI-2 · Clean-Machine Offline Run
 
-**الفرع:** `ai2/clean-run`. **يعتمد على:** G3.
+**Branch:** `ai2/clean-run`. **Depends on:** G3.
 
 ```text
 Task (AI-2, files you own: scripts/clean_run.sh, docs/OFFLINE.md, Makefile target prefetch
@@ -1205,20 +1205,20 @@ Task (AI-2, files you own: scripts/clean_run.sh, docs/OFFLINE.md, Makefile targe
 3. Run it with networking disabled after prefetch (docker network disconnect or OS airplane mode)
    and document every problem and fix in docs/OFFLINE.md.
 
-Verify: bash scripts/clean_run.sh   → all steps PASS, total time recorded
+Verify: bash scripts/clean_run.sh   -> all steps PASS, total time recorded
 ```
 
 ---
 
-# المرحلة 5: العرض
+# Phase 5: Presentation
 
-**الوقت:** 24 تشرين الثاني.
+**Time:** Nov 24.
 
 ---
 
-### P5-A · SEC-4 (ثائر) · نص العرض وأمر `make demo`
+### P5-A · SEC-4 (Thaer) · Demo Script and `make demo`
 
-**الفرع:** `sec4/demo`. **يعتمد على:** G4.
+**Branch:** `sec4/demo`. **Depends on:** G4.
 
 ```text
 Task (SEC-4, files you own: scripts/demo.py, docs/DEMO.md, Makefile target demo):
@@ -1228,7 +1228,7 @@ Task (SEC-4, files you own: scripts/demo.py, docs/DEMO.md, Makefile target demo)
    step 1: reset state (clean ledger/audit/breaker), start normal traffic, open dashboard;
    step 2: legacy mode, launch the Binance replay for 45 s — loss counter climbs;
    step 3: stop, switch to guarded mode, relaunch the identical replay — first request BLOCK
-           with «مصدر غير معتمد», then multi-channel FREEZE, loss stays ~0;
+           with "untrusted source", then multi-channel FREEZE, loss stays ~0;
    step 4: show audit chain verify OK, then show the scenario/metrics table from results/metrics.md.
    Each step must be idempotent and finish in < 10 s of setup time. Ctrl-C safely stops everything.
 2. docs/DEMO.md: the exact script (who speaks, what to click, what number appears), timings,
@@ -1240,24 +1240,24 @@ Verify: run make demo end to end twice, timing each step.
 
 ---
 
-### P5-B · AI-1 · تجهيز تسجيل الفيديو الاحتياطي
+### P5-B · AI-1 · Backup Video Recording
 
-**الفرع:** `ai1/video`. **يعتمد على:** P5-A.
+**Branch:** `ai1/video`. **Depends on:** P5-A.
 
 ```text
 Task (AI-1, files you own: scripts/record_demo.md, docs/demo.mp4 (git LFS or external link)):
 
 Write a short checklist for recording the backup video with OBS or the OS screen recorder:
 resolution 1280x720, dashboard full screen on one side and terminal on the other, Arabic
-captions for each step, total ≤ 3 minutes, exported MP4 H.264. Then record it following
+captions for each step, total <= 3 minutes, exported MP4 H.264. Then record it following
 docs/DEMO.md, and add the file (or a link) to docs/.
 ```
 
 ---
 
-## ملاحظات أخيرة
+## Final Notes
 
-- **ترتيب التشغيل لكل عضو:** نفّذ برومبتاتك بالترتيب من الجدول في الأعلى. لا تبدأ برومبت قبل أن يكون ما يعتمد عليه مدمجاً في `main`.
-- **إذا خرج الوكيل عن ملفاتك:** أوقفه، وذكّره بالقاعدة 1 في المقدمة الثابتة، واطلب منه التراجع عن التعديل.
-- **إذا كان هناك تعارض بين برومبت وملف `SPEC.md`:** المرجع هو `SPEC.md`، ويُسجَّل التعارض في `docs/DECISIONS.md`.
-- **بعد كل بوابة:** القائد يسجّل النتيجة في `docs/GATES.md`.
+- **Execution order per member:** Execute your prompts in order from the table at the top. Do not start a prompt until its dependencies are merged to `main`.
+- **If the agent leaves your owned files:** Stop it, remind it of Rule 1 in the Fixed Preamble, and ask it to revert the change.
+- **If a prompt conflicts with `SPEC.md`:** `SPEC.md` is the source of truth; record the conflict in `docs/DECISIONS.md`.
+- **After every gate:** The team lead records the result in `docs/GATES.md`.

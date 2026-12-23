@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Flow Guard: independent guard in front of a bank signing gateway"
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi", "uvicorn[standard]", "pydantic>=2", "httpx", "redis", "psycopg[binary]",
+  "fastapi", "uvicorn[standard]", "pydantic>=2", "httpx", "redis", "psycopg[binary]", "psycopg-pool",
   "cryptography", "pyyaml", "numpy", "pandas", "pyarrow", "scikit-learn", "joblib",
   "faker", "streamlit",
 ]
@@ -23,6 +23,7 @@ extend-exclude = ["*.md", "plan"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "integration: needs docker compose up",
   "scenario: one of the 12 guard scenarios",

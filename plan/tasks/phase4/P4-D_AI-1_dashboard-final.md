@@ -1,42 +1,42 @@
-# P4-D · إكمال لوحة المراقبة
+# P4-D · Finalize Dashboard
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | AI-1 |
-| **المرحلة** | 4: التحقق الكامل والأرقام (23 تشرين الثاني) |
-| **البوابة التي تخدمها** | G4 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `ai1/dashboard-final` |
-| **يعتمد على** | P2-J، P2-F، P3-D |
+| **Responsible Member** | AI-1 |
+| **Phase** | 4: Full Verification & Numbers (November 23) |
+| **Gate** | G4 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `ai1/dashboard-final` |
+| **Depends On** | P2-J, P2-F, P3-D |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P2-J** · هيكل لوحة المراقبة (AI-1) مدمجة في `main`. الملف: `phase2/P2-J_AI-1_dashboard-v1.md`
-- [ ] **P2-F** · العمليات الحساسة وقائمة المراجعة وربط قاطع الدائرة (SEC-3) مدمجة في `main`. الملف: `phase2/P2-F_SEC-3_sensitive-review.md`
-- [ ] **P3-D** · الحدود الديناميكية للقاطع والسيناريو 7 (SEC-3) مدمجة في `main`. الملف: `phase3/P3-D_SEC-3_breaker-dynamic.md`
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P2-J** · Dashboard Skeleton (AI-1) is merged into `main`. File: `phase2/P2-J_AI-1_dashboard-v1.md`
+- [ ] **P2-F** · Sensitive Ops, Review Queue & Breaker Integration (SEC-3) is merged into `main`. File: `phase2/P2-F_SEC-3_sensitive-review.md`
+- [ ] **P3-D** · Dynamic Breaker Thresholds & Scenario 7 (SEC-3) is merged into `main`. File: `phase3/P3-D_SEC-3_breaker-dynamic.md`
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b ai1/dashboard-final
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P4-D: إكمال لوحة المراقبة`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P4-D: Finalize Dashboard`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -70,10 +70,10 @@ MY TASK:
 Task (AI-1, files you own: dashboard/*):
 
 Complete the dashboard for the live demo:
-- Circuit breaker panel: per channel + global level with colors and the Arabic reason; two-person
+- Circuit breaker panel: per channel + global level with colors and the reason; two-person
   reset form (operator id 1, operator id 2) calling POST /breaker/reset twice.
 - Review queue: pending HOLDs with reasons; approve/reject with reviewer id.
-- Audit panel: head hash, row count, button "التحقق من سلامة السجل" running the verify logic
+- Audit panel: head hash, row count, button "Verify Audit Log Integrity" running the verify logic
   (call scripts/verify_audit.py as a module) and showing OK or the broken row.
 - Live loss chart over time (loss_jod per second) — this is the key visual of the demo:
   in legacy mode it climbs steeply; in guarded mode it stays flat.
@@ -86,19 +86,19 @@ Verify: run make demo-dry (or manually: normal traffic + attack in both modes) a
 screenshots docs/figures/dashboard_legacy.png and dashboard_guarded.png.
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 run make demo-dry (or manually: normal traffic + attack in both modes) and save
 screenshots docs/figures/dashboard_legacy.png and dashboard_guarded.png.
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- لا توجد مهمة تنتظر هذه المهمة مباشرة. أبلغ القائد SEC-4 عند الدمج.
+- No task depends directly on this one. Notify lead SEC-4 upon merge.
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

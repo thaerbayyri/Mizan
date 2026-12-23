@@ -1,41 +1,41 @@
-# P2-B · السياسات وآلة الحالات ومنع التكرار
+# P2-B · Policies, State Machine & Deduplication
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-2 |
-| **المرحلة** | 2: الهجوم والحارس الحتمي (21 تشرين الثاني ليلاً حتى 22 تشرين الثاني 14:00) |
-| **البوابة التي تخدمها** | G2 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec2/state-machine` |
-| **يعتمد على** | P0-D (يمكن البدء من المرحلة 1) |
+| **Responsible Member** | SEC-2 |
+| **Phase** | 2: Attack & Deterministic Guard (November 21 night to November 22 14:00) |
+| **Gate** | G2 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec2/state-machine` |
+| **Depends On** | P0-D (can start during Phase 1) |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P0-D** · التوقيع والمفاتيح (SEC-2) مدمجة في `main`. الملف: `phase0/P0-D_SEC-2_signing-keys.md`
-- [ ] ملاحظة: P0-D (يمكن البدء من المرحلة 1)
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P0-D** · Signing & Keys (SEC-2) is merged into `main`. File: `phase0/P0-D_SEC-2_signing-keys.md`
+- [ ] Note: P0-D (can start during Phase 1)
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec2/state-machine
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P2-B: السياسات وآلة الحالات ومنع التكرار`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P2-B: Policies, State Machine & Deduplication`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -93,19 +93,19 @@ Verify: pytest tests/unit/test_policies.py tests/unit/test_state_machine.py -m "
         pytest -m scenario -k "02 or 03 or 04 or 05"
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 pytest tests/unit/test_policies.py tests/unit/test_state_machine.py -m "not integration"
         pytest -m scenario -k "02 or 03 or 04 or 05"
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P2-E** · واجهة الحارس ومنطق القرار (SEC-4 (ثائر))
+- **P2-E** · Guard API & Decision Logic (SEC-4 (Thaer))
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.
