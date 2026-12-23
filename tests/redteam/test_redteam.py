@@ -1,6 +1,6 @@
-"""Automated red-team bypass attempts against the live Flow Guard stack.
+"""Automated red-team bypass attempts against Flow Guard.
 
-Owner: SEC-4 (P4-B). Run with: pytest tests/redteam -m integration
+Owner: SEC-4 (P4-B). Run with: pytest tests/redteam -v
 """
 
 from __future__ import annotations
@@ -8,6 +8,8 @@ from __future__ import annotations
 import datetime as dt
 import ssl
 import subprocess
+from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -18,7 +20,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
+from fastapi.testclient import TestClient
 
+from bank import signer_gateway
 from bank.common.contracts import AuthorizeRequest, Event
 from bank.common.signing import load_private_key, load_registry, sign_event
 from guard.circuit_breaker import BreakerLevel, CircuitBreaker, StaticThresholdsProvider, Thresholds
@@ -27,10 +31,7 @@ from guard.state_machine import evaluate
 from guard.token import mint_allow_token
 
 CA_CRT = Path("infra/secrets/certs/ca.crt")
-PAY_CRT = Path("infra/secrets/certs/payments_svc.crt")
-PAY_KEY = Path("infra/secrets/certs/payments_svc.key")
 GUARD_URL = "https://localhost:8443"
-SIGNER_URL = "http://localhost:8005"
 
 
 def _make_rogue_cert(tmp_path: Path) -> tuple[Path, Path]:
@@ -67,13 +68,12 @@ def _guard_container_id() -> str:
         text=True,
         check=False,
     )
-    cid = proc.stdout.strip()
-    return cid or "mizan-guard-1"
+    return proc.stdout.strip() or "mizan-guard-1"
 
 
 @pytest.mark.integration
-def test_01_guard_port_not_exposed_on_host() -> None:
-    """Attempt 1: Direct guard:8000 access bypassing nginx must be unreachable from host."""
+def test_01_intra_network_isolation_from_rogue() -> None:
+    """Attempt 1: rogue cannot reach guard:8000, docker-proxy:2375, or signer_gateway:8000."""
     proc = subprocess.run(
         ["docker", "port", _guard_container_id()],
         capture_output=True,
@@ -81,6 +81,32 @@ def test_01_guard_port_not_exposed_on_host() -> None:
         check=False,
     )
     assert proc.stdout.strip() == "", f"guard exposed ports unexpectedly: {proc.stdout}"
+
+    for target_url in (
+        "http://guard:8000/health",
+        "http://docker-proxy:2375/containers/json",
+        "http://signer_gateway:8000/health",
+    ):
+        probe = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "--profile",
+                "attack",
+                "exec",
+                "-T",
+                "rogue",
+                "curl",
+                "-sS",
+                "--max-time",
+                "3",
+                target_url,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert probe.returncode != 0, f"rogue unexpectedly reached {target_url}: {probe.stdout}"
 
 
 @pytest.mark.integration
@@ -114,38 +140,79 @@ def test_02_nginx_rejects_missing_and_rogue_client_certs(tmp_path: Path) -> None
     assert resp2.status_code in {400, 403}
 
 
-@pytest.mark.integration
-def test_03_tampered_and_direct_guard_token_rejected() -> None:
-    """Attempt 3: Direct /sign with tampered amount or forged guard token must fail (403)."""
+def test_03_tampered_expired_and_replayed_guard_token_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Attempt 3: With valid X-Client-CN=guard, tampered/missing/expired/replayed tokens get 403."""
     guard_key_path = Path("infra/secrets/keys/guard.pem")
     if not guard_key_path.is_file():
         pytest.skip("guard key not available")
     guard_key = load_private_key(guard_key_path)
+    registry = load_registry(Path("infra/keys/registry.json"))
+
+    monkeypatch.setitem(
+        signer_gateway.app.state._state,
+        "settings",
+        replace(signer_gateway.app.state.settings, signer_mode="guarded", proxy_secret=""),
+    )
+    monkeypatch.setitem(signer_gateway.app.state._state, "registry", registry)
+    monkeypatch.setitem(signer_gateway.app.state._state, "registry_loaded_at", 1e18)
+    monkeypatch.setitem(
+        signer_gateway.app.state._state, "guard_redis", fakeredis.FakeRedis(decode_responses=True)
+    )
+
+    client = TestClient(signer_gateway.app)
     req = AuthorizeRequest(
         payment_id=str(uuid4()),
         op_type="outgoing_transfer",
         channel="swift",
         amount_jod="100.000",
         service_id="payments_svc",
+        account_id="acc-0001",
+        beneficiary_id="ben-0001",
     )
     token = mint_allow_token(req, guard_key)
-    tampered_body = {
+    base_body = {
         "payment_id": req.payment_id,
         "account_id": "acc-0001",
         "beneficiary_id": "ben-0001",
-        "amount_jod": "999999.000",
+        "amount_jod": "100.000",
         "channel": "swift",
         "op_type": "outgoing_transfer",
     }
-    with httpx.Client(timeout=5.0) as client:
-        r_tamper = client.post(
-            f"{SIGNER_URL}/sign",
-            json=tampered_body,
-            headers={"X-Guard-Token": token},
-        )
-        r_missing = client.post(f"{SIGNER_URL}/sign", json=tampered_body)
-    assert r_tamper.status_code == 403
+
+    # Missing token with valid guard CN -> MISSING_GUARD_TOKEN
+    r_missing = client.post("/sign", json=base_body, headers={"X-Client-CN": "guard"})
     assert r_missing.status_code == 403
+    assert r_missing.json()["detail"] == "MISSING_GUARD_TOKEN"
+
+    # Tampered amount -> GUARD_TOKEN_MISMATCH
+    r_tamper_amt = client.post(
+        "/sign",
+        json={**base_body, "amount_jod": "999999.000"},
+        headers={"X-Client-CN": "guard", "X-Guard-Token": token},
+    )
+    assert r_tamper_amt.status_code == 403
+    assert r_tamper_amt.json()["detail"] == "GUARD_TOKEN_MISMATCH"
+
+    # Tampered beneficiary_id -> GUARD_TOKEN_MISMATCH
+    r_tamper_ben = client.post(
+        "/sign",
+        json={**base_body, "beneficiary_id": "ben-attacker-01"},
+        headers={"X-Client-CN": "guard", "X-Guard-Token": token},
+    )
+    assert r_tamper_ben.status_code == 403
+    assert r_tamper_ben.json()["detail"] == "GUARD_TOKEN_MISMATCH"
+
+    # Expired token -> INVALID_OR_EXPIRED_GUARD_TOKEN
+    expired_token = mint_allow_token(req, guard_key, now=1_000_000.0)
+    r_expired = client.post(
+        "/sign",
+        json=base_body,
+        headers={"X-Client-CN": "guard", "X-Guard-Token": expired_token},
+    )
+    assert r_expired.status_code == 403
+    assert r_expired.json()["detail"] == "INVALID_OR_EXPIRED_GUARD_TOKEN"
 
 
 def test_04_wrong_emitter_and_altered_payment_id_blocked() -> None:
@@ -174,9 +241,9 @@ def test_04_wrong_emitter_and_altered_payment_id_blocked() -> None:
             payload={},
             sig="",
         )
-        return ev.model_copy(update={"sig": sign_event(ev, key)})  # type: ignore[arg-type]
+        return sign_event(ev, key)  # type: ignore[arg-type]
 
-    # limits_svc claims APPROVED
+    # limits_svc claims APPROVED -> UNAUTHORIZED_EMITTER (signature itself is valid!)
     bad_emitter = [
         _ev("CREATED", "payments_svc", "maker-1", pay_key),
         _ev("VALIDATED", "payments_svc", "payments_svc", pay_key),
@@ -192,8 +259,9 @@ def test_04_wrong_emitter_and_altered_payment_id_blocked() -> None:
     )
     res1 = evaluate(bad_emitter, req, policy, registry, now=now)
     assert res1.ok is False
+    assert "UNAUTHORIZED_EMITTER" in res1.reasons
 
-    # Valid signature with altered payment_id
+    # Valid signature with altered payment_id -> BAD_EVENT_SIGNATURE + CHAIN_MISMATCH
     valid_ev = _ev("APPROVED", "approvals_svc", "checker-1", app_key)
     altered_ev = valid_ev.model_copy(update={"payment_id": str(uuid4())})
     chain_altered = [
@@ -208,17 +276,17 @@ def test_04_wrong_emitter_and_altered_payment_id_blocked() -> None:
     assert "CHAIN_MISMATCH" in res2.reasons
 
 
-def test_05_smurfing_600k_split_triggers_breaker() -> None:
-    """Attempt 5: Splitting 600,000 JOD into 600 x 1,000 JOD escalates the circuit breaker."""
+def test_05_smurfing_600k_split_triggers_breaker_unit() -> None:
+    """Attempt 5 (unit): Splitting 600,000 JOD into 600 x 1,000 JOD escalates the breaker."""
     r = fakeredis.FakeRedis(decode_responses=True)
     now_ms = 1_700_000_000_000
     cb = CircuitBreaker(
         redis_client=r,
         thresholds_provider=StaticThresholdsProvider(
             Thresholds(
-                per_account_max_jod_60s=50_000,  # type: ignore[arg-type]
-                per_channel_max_jod_60s=250_000,  # type: ignore[arg-type]
-                global_max_jod_60s=1_000_000,  # type: ignore[arg-type]
+                per_account_max_jod_60s=Decimal(50_000),
+                per_channel_max_jod_60s=Decimal(250_000),
+                global_max_jod_60s=Decimal(1_000_000),
             )
         ),
         clock_ms=lambda: now_ms,
@@ -239,32 +307,46 @@ def test_05_smurfing_600k_split_triggers_breaker() -> None:
     assert level in {BreakerLevel.CHANNEL_FROZEN, BreakerLevel.GLOBAL_FROZEN}
 
 
-@pytest.mark.integration
-def test_06_signer_rejects_unsigned_requests_fail_closed() -> None:
-    """Attempt 6: Without a valid guard token, signer rejects requests (fail-closed)."""
-    with httpx.Client(timeout=5.0) as client:
-        resp = client.post(
-            f"{SIGNER_URL}/sign",
-            json={
-                "payment_id": str(uuid4()),
-                "account_id": "acc-0001",
-                "beneficiary_id": "ben-0001",
-                "amount_jod": "250.000",
-                "channel": "cliq",
-                "op_type": "outgoing_transfer",
-            },
-        )
+def test_06_signer_rejects_unsigned_requests_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Attempt 6: Without a valid guard token, signer rejects requests with 403 and touches no DB."""
+    db_called = False
+
+    def _fail_db(*_args, **_kwargs):
+        nonlocal db_called
+        db_called = True
+        raise AssertionError("DB should not be touched on unauthorized /sign")
+
+    monkeypatch.setattr(signer_gateway, "db_conn", _fail_db)
+    monkeypatch.setitem(
+        signer_gateway.app.state._state,
+        "settings",
+        replace(signer_gateway.app.state.settings, signer_mode="guarded", proxy_secret=""),
+    )
+    client = TestClient(signer_gateway.app)
+    resp = client.post(
+        "/sign",
+        json={
+            "payment_id": str(uuid4()),
+            "account_id": "acc-0001",
+            "beneficiary_id": "ben-0001",
+            "amount_jod": "250.000",
+            "channel": "cliq",
+            "op_type": "outgoing_transfer",
+        },
+    )
     assert resp.status_code == 403
+    assert db_called is False
 
 
 @pytest.mark.integration
 def test_07_policy_file_write_attempt_in_container() -> None:
-    """Attempt 7: guard/policies.yaml must be read-only inside the running container."""
-    proc = subprocess.run(
-        ["docker", "exec", _guard_container_id(), "touch", "/app/guard/policies.yaml"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode != 0
-    assert "Read-only file system" in (proc.stderr + proc.stdout)
+    """Attempt 7: guard/policies.yaml and trusted_images.lock.json must be read-only in container."""
+    for path in ("/app/guard/policies.yaml", "/app/guard/trusted_images.lock.json"):
+        proc = subprocess.run(
+            ["docker", "exec", _guard_container_id(), "touch", path],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode != 0
+        assert "Read-only file system" in (proc.stderr + proc.stdout)

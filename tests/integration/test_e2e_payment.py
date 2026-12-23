@@ -1,25 +1,20 @@
-"""Integration test: end-to-end payment flow in legacy mode. Owner: SEC-4."""
+"""Integration test: end-to-end bank payment event chain across bank_net. Owner: SEC-4."""
 
 from __future__ import annotations
 
+import json
 import os
+import subprocess
 import uuid
 from datetime import UTC, datetime
 
-import httpx
 import psycopg
 import pytest
-import redis
 
-from bank.common.bus import read_chain
+from bank.common.contracts import Event
 from bank.common.signing import load_registry, verify_event
 
 pytestmark = pytest.mark.integration
-
-PAYMENTS_URL = os.getenv("PAYMENTS_URL", "http://localhost:8001")
-APPROVALS_URL = os.getenv("APPROVALS_URL", "http://localhost:8002")
-LIMITS_URL = os.getenv("LIMITS_URL", "http://localhost:8003")
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 
 def _db_url() -> str:
@@ -57,31 +52,36 @@ def test_e2e_payment_legacy_mode() -> None:
             )
         conn.commit()
 
-    with httpx.Client(timeout=10.0) as client:
-        r_create = client.post(
-            f"{PAYMENTS_URL}/payments",
-            json={
-                "account_id": acc_id,
-                "beneficiary_id": ben_id,
-                "amount_jod": "1500.000",
-                "channel": "cliq",
-                "actor_id": maker,
-            },
-        )
-        assert r_create.status_code == 200
-        payment_id = r_create.json()["payment_id"]
-
-        r_approve = client.post(
-            f"{APPROVALS_URL}/payments/{payment_id}/approve",
-            json={"actor_id": checker},
-        )
-        assert r_approve.status_code == 200
-
-        r_limits = client.post(f"{LIMITS_URL}/payments/{payment_id}/check-limits")
-        assert r_limits.status_code == 200
-
-    r_client = redis.Redis.from_url(REDIS_URL, decode_responses=True)
-    chain = read_chain(r_client, payment_id)
+    script = (
+        "import json, os, sys, httpx\n"
+        "from bank.common.bus import create_redis, read_chain\n"
+        "cfg = json.loads(sys.stdin.read())\n"
+        "headers = {'X-Bank-Token': os.getenv('BANK_API_TOKEN', '')}\n"
+        "with httpx.Client(timeout=10.0) as client:\n"
+        "    r1 = client.post('http://127.0.0.1:8000/payments', headers=headers, json={\n"
+        "        'account_id': cfg['acc_id'], 'beneficiary_id': cfg['ben_id'],\n"
+        "        'amount_jod': '1500.000', 'channel': 'cliq', 'actor_id': cfg['maker'],\n"
+        "    })\n"
+        "    assert r1.status_code == 200, r1.text\n"
+        "    pid = r1.json()['payment_id']\n"
+        "    r2 = client.post(f'http://approvals_svc:8000/payments/{pid}/approve', headers=headers, json={'actor_id': cfg['checker']})\n"
+        "    assert r2.status_code == 200, r2.text\n"
+        "    r3 = client.post(f'http://limits_svc:8000/payments/{pid}/check-limits', headers=headers)\n"
+        "    assert r3.status_code == 200, r3.text\n"
+        "r = create_redis(os.environ['REDIS_URL'])\n"
+        "chain = [e.model_dump() for e in read_chain(r, pid)]\n"
+        "print(json.dumps({'payment_id': pid, 'chain': chain}))\n"
+    )
+    proc = subprocess.run(
+        ["docker", "compose", "exec", "-T", "payments_svc", "python", "-c", script],
+        input=json.dumps({"acc_id": acc_id, "ben_id": ben_id, "maker": maker, "checker": checker}),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    data = json.loads(proc.stdout)
+    chain = [Event(**ev) for ev in data["chain"]]
     assert [e.type for e in chain] == ["CREATED", "VALIDATED", "APPROVED", "LIMIT_CHECKED"]
 
     registry = load_registry("infra/keys/registry.json")

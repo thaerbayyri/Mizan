@@ -72,4 +72,4 @@ def test_iforest_latency_under_three_ms() -> None:
     start = time.perf_counter()
     model.score(smurf_vec)
     elapsed_ms = (time.perf_counter() - start) * 1000.0
-    assert elapsed_ms < 10.0, f"iforest score took {elapsed_ms:.3f} ms"
+    assert elapsed_ms < 3.0, f"iforest score took {elapsed_ms:.3f} ms"

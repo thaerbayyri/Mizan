@@ -33,7 +33,8 @@ def test_ai_eval_and_metrics_numbers_consistent() -> None:
         guarded = json.loads(guarded_path.read_text(encoding="utf-8"))
         if isinstance(guarded.get("detection_seconds"), (int, float)):
             assert f"{guarded['detection_seconds']:.4f} s" in metrics_md
-        assert f"{guarded.get('protected_jod', 0):.3f}" in metrics_md
+        prot = float(guarded.get("protected_jod", 0))
+        assert (f"{prot:,.3f}" in metrics_md) or (f"{prot:.3f}" in metrics_md)
 
     bench_path = results_dir / "bench.json"
     if bench_path.is_file():
@@ -42,3 +43,48 @@ def test_ai_eval_and_metrics_numbers_consistent() -> None:
             assert f"{bench['p95_ms']:.2f} ms" in metrics_md
         if isinstance(bench.get("rps"), (int, float)):
             assert f"{bench['rps']:.2f} req/s" in metrics_md
+
+    baseline_path = results_dir / "baseline.json"
+    if baseline_path.is_file():
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        denom = float(baseline.get("loss_jod", 0.0)) or float(baseline.get("accepted_jod", 0.0))
+        assert denom > 0, "baseline.json must record non-zero loss_jod or accepted_jod"
+        assert "| Loss ratio vs. legacy baseline | `< 1%` | **N/A**" not in metrics_md
+
+
+def test_docs_and_reports_match_results() -> None:
+    """Guard against stale metrics drifting in reports, GATES.md, and demo docs."""
+    results_dir = Path("results")
+    ai_data = json.loads((results_dir / "ai_eval.json").read_text(encoding="utf-8"))
+    bench = json.loads((results_dir / "bench.json").read_text(encoding="utf-8"))
+    guarded = json.loads((results_dir / "guarded.json").read_text(encoding="utf-8"))
+
+    hold_str = f"{ai_data['normal_hold_rate_pct']:.2f}%"
+    p95_str = f"{bench['p95_ms']:.2f} ms"
+    det_short = f"{guarded['detection_seconds']:.2f}"
+    prot_str = f"{float(guarded['protected_jod']):,.3f}"
+
+    obsolete_tokens = ("1.29%", "560.00 ms", "560 ms", "0.259", "4,018,829.189", "CONDITIONAL PASS")
+    doc_paths = [
+        Path("reporte/phase-4-report.md"),
+        Path("reporte/phase-5-report.md"),
+        Path("docs/GATES.md"),
+        Path("docs/DEMO.md"),
+        Path("scripts/record_demo.md"),
+    ]
+    for path in doc_paths:
+        text = path.read_text(encoding="utf-8")
+        for stale in obsolete_tokens:
+            assert stale not in text, f"Stale metric {stale!r} still present in {path}"
+
+    phase4_text = Path("reporte/phase-4-report.md").read_text(encoding="utf-8")
+    for expected in (hold_str, p95_str, prot_str):
+        assert expected in phase4_text, f"{expected!r} missing from reporte/phase-4-report.md"
+
+    demo_text = Path("docs/DEMO.md").read_text(encoding="utf-8")
+    for expected in (det_short, prot_str):
+        assert expected in demo_text, f"{expected!r} missing from docs/DEMO.md"
+
+    gates_text = Path("docs/GATES.md").read_text(encoding="utf-8")
+    assert f"{bench['p95_ms']:.1f} ms" in gates_text or p95_str in gates_text
+    assert prot_str in gates_text

@@ -50,8 +50,10 @@ def test_wrapper_converts_exception_to_hold_result(monkeypatch: pytest.MonkeyPat
 
 def test_combined_backend_missing_falls_back_and_sets_degraded(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
 ) -> None:
     monkeypatch.setenv("ANOMALY_BACKEND", "combined")
+    monkeypatch.setenv("ANOMALY_MODELS_DIR", str(tmp_path / "missing_models"))
     backend = anomaly.reload_backend()
     assert backend == "stub"
     assert anomaly.MODEL_DEGRADED is True

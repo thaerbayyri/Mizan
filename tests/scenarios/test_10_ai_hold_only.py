@@ -44,3 +44,17 @@ def test_10_ai_only_holds_never_blocks() -> None:
     assert resp.decision == "HOLD"
     assert "UNUSUAL_SEQUENCE" in resp.reason_codes
     assert resp.decision not in {"BLOCK", "FREEZE"}
+
+
+@pytest.mark.scenario
+def test_10_normal_day_hold_rate_under_half_percent() -> None:
+    """Scenario 10: Held-out normal business day (day_14) false HOLD rate must be < 0.5%."""
+    import json
+    from pathlib import Path
+
+    eval_path = Path("results/ai_eval.json")
+    if not eval_path.is_file():
+        pytest.skip("results/ai_eval.json not generated yet")
+    data = json.loads(eval_path.read_text(encoding="utf-8"))
+    assert int(data["normal_chains"]) >= 5000
+    assert float(data["normal_hold_rate_pct"]) < 0.5

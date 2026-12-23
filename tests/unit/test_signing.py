@@ -42,6 +42,9 @@ def _sample_event() -> Event:
 def _sample_token_payload(exp: float = 1_800_000_030.0) -> dict[str, object]:
     return {
         "payment_id": "a3c1f7b2-91d4-4e0a-8f55-2b6c7d8e9f01",
+        "account_id": "acc-01022",
+        "beneficiary_id": "ben-00031",
+        "op_type": "outgoing_transfer",
         "amount_jod": "12500.000",
         "channel": "swift",
         "decision": "ALLOW",
@@ -164,3 +167,6 @@ def test_token_sign_verify_and_expiry(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="missing required fields"):
         sign_token({"payment_id": "x"}, guard_key)
+
+    with pytest.raises(ValueError, match="finite"):
+        sign_token(_sample_token_payload(exp=float("nan")), guard_key)

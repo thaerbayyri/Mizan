@@ -54,7 +54,15 @@ def test_signer_legacy_debits_prevents_double_and_tracks_loss() -> None:
         conn.commit()
 
     with httpx.Client(timeout=10.0) as client:
-        loss_before = Decimal(client.get(f"{SIGNER_URL}/stats").json()["loss_jod"])
+        try:
+            stats_resp = client.get(f"{SIGNER_URL}/stats").json()
+        except httpx.ConnectError:
+            pytest.skip(
+                "Legacy signer port 8005 is not exposed (stack is running in hardened guarded mode)"
+            )
+        if stats_resp.get("mode") != "legacy":
+            pytest.skip("Signer is not running in legacy mode")
+        loss_before = Decimal(stats_resp["loss_jod"])
 
         r1 = client.post(
             f"{SIGNER_URL}/sign",

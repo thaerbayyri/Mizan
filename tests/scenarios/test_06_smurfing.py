@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,8 +15,14 @@ from simulator.attacks.scenarios import generate_smurfing_burst
 
 @pytest.mark.scenario
 def test_06_smurfing_burst_detected() -> None:
+    combined.load_models()
+    feat_ctx = combined.get_feature_context()
     smurf_events = generate_smurfing_burst(count=15, seed=42)
-    vec = _compute_vector(smurf_events, datetime(2026, 11, 22, 8, 0, 50, tzinfo=UTC))
+    vec = _compute_vector(
+        smurf_events,
+        datetime(2026, 11, 22, 8, 0, 50, tzinfo=UTC),
+        ctx=feat_ctx,
+    )
     req = AuthorizeRequest(
         payment_id=smurf_events[-1]["payment_id"],
         op_type="outgoing_transfer",
@@ -23,7 +30,12 @@ def test_06_smurfing_burst_detected() -> None:
         amount_jod=smurf_events[-1]["amount_jod"],
         service_id="payments_svc",
     )
-    res = combined.score(req, [], feature_vector=vec)
+    res = combined.score(
+        req,
+        [SimpleNamespace(**smurf_events[-1])],  # type: ignore[arg-type]
+        feature_vector=vec,
+    )
     assert res.model == "combined"
-    assert res.score >= 0.0
-    assert len(res.top_factors) <= 3
+    assert res.is_anomalous is True
+    assert res.score >= 0.9
+    assert 1 <= len(res.top_factors) <= 3

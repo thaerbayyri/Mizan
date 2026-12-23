@@ -11,8 +11,13 @@ from simulator.attacks.binance_replay import run_replay
 @pytest.mark.integration
 def test_baseline_attack_legacy_causes_loss() -> None:
     signer_url = "http://localhost:8005"
-    with httpx.Client(timeout=5.0) as client:
-        stats_before = client.get(f"{signer_url}/stats").json()
+    try:
+        with httpx.Client(timeout=5.0) as client:
+            stats_before = client.get(f"{signer_url}/stats").json()
+    except httpx.ConnectError:
+        pytest.skip(
+            "Legacy signer port 8005 is not exposed (stack is running in hardened guarded mode)"
+        )
     if stats_before.get("mode") != "legacy":
         pytest.skip("Signer is not running in legacy mode")
 

@@ -64,13 +64,15 @@ def test_image_check_off_forbidden_in_production(monkeypatch: pytest.MonkeyPatch
 
 
 def test_docker_attestor_parses_bank_net_ip_and_fails_closed() -> None:
+    valid_digest = "sha256:" + "a" * 64
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/containers/json":
             return httpx.Response(
                 200,
                 json=[
                     {
-                        "ImageID": "sha256:aaa111",
+                        "ImageID": valid_digest,
                         "NetworkSettings": {"Networks": {"bank_net": {"IPAddress": "172.20.0.10"}}},
                     }
                 ],
@@ -79,7 +81,7 @@ def test_docker_attestor_parses_bank_net_ip_and_fails_closed() -> None:
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
     att = DockerAttestor("http://docker-proxy:2375", client=client)
-    assert att.image_for_ip("172.20.0.10") == "sha256:aaa111"
+    assert att.image_for_ip("172.20.0.10") == valid_digest
     assert att.image_for_ip("172.20.0.99") is None
 
     def failing_handler(request: httpx.Request) -> httpx.Response:

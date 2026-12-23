@@ -58,3 +58,26 @@ def test_07_dynamic_velocity_burst_escalates_and_freezes() -> None:
     # Subsequent request on frozen channel stays frozen immediately
     t3 = cb.check_and_record(_req("500.000"), account_id="acc-other")
     assert t3.level == BreakerLevel.CHANNEL_FROZEN
+
+    # Multi-channel simultaneous breach across 3 channels -> GLOBAL_FROZEN (MULTI_CHANNEL_OUTFLOW)
+    r_multi = fakeredis.FakeRedis(decode_responses=True)
+    cb_multi = CircuitBreaker(r_multi, thresholds_provider=provider, clock_ms=lambda: now_ms)
+    for ch in ("swift", "rtgs"):
+        req_ch = AuthorizeRequest(
+            payment_id=str(uuid4()),
+            op_type="outgoing_transfer",
+            channel=ch,  # type: ignore[arg-type]
+            amount_jod="120000.000",
+            service_id="payments_svc",
+        )
+        cb_multi.check_and_record(req_ch, account_id=f"acc-{ch}")
+    req_third = AuthorizeRequest(
+        payment_id=str(uuid4()),
+        op_type="outgoing_transfer",
+        channel="cliq",
+        amount_jod="120000.000",
+        service_id="payments_svc",
+    )
+    t_global = cb_multi.check_and_record(req_third, account_id="acc-cliq")
+    assert t_global.level == BreakerLevel.GLOBAL_FROZEN
+    assert "MULTI_CHANNEL_OUTFLOW" in t_global.reason_codes
