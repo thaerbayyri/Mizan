@@ -20,17 +20,32 @@ if str(REPO_ROOT) not in sys.path:
 from guard.audit_log import verify_rows
 
 
+def _load_dotenv_values() -> dict[str, str]:
+    env_path = REPO_ROOT / ".env"
+    if not env_path.is_file():
+        return {}
+    values: dict[str, str] = {}
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        values[key.strip()] = val.strip().strip('"').strip("'")
+    return values
+
+
 def _default_db_url() -> str:
     env_url = os.getenv("DATABASE_URL")
     if env_url:
         return env_url
-    password = os.getenv("POSTGRES_PASSWORD")
+    dotenv = _load_dotenv_values()
+    password = os.getenv("POSTGRES_PASSWORD") or dotenv.get("POSTGRES_PASSWORD")
     if not password:
         return ""
-    user = os.getenv("POSTGRES_USER", "flowguard")
-    db = os.getenv("POSTGRES_DB", "flowguard")
-    host = os.getenv("POSTGRES_HOST", "localhost")
-    port = os.getenv("POSTGRES_PORT", "5432")
+    user = os.getenv("POSTGRES_USER") or dotenv.get("POSTGRES_USER", "flowguard")
+    db = os.getenv("POSTGRES_DB") or dotenv.get("POSTGRES_DB", "flowguard")
+    host = os.getenv("POSTGRES_HOST") or dotenv.get("POSTGRES_HOST", "localhost")
+    port = os.getenv("POSTGRES_PORT") or dotenv.get("POSTGRES_PORT", "5432")
     return f"postgresql://{user}:{password}@{host}:{port}/{db}"
 
 
