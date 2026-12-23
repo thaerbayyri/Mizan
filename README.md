@@ -1,4 +1,8 @@
-# Mizan · Flow Guard
+<p align="center">
+  <img src="docs/figures/mizan-logo.webp" alt="Mizan · Flow Guard Logo" width="220" />
+</p>
+
+<h1 align="center">Mizan · Flow Guard</h1>
 
 An independent, fail-closed security guard service that stands in front of a bank's signing or settlement gateway and allows a financial operation to execute only if it passed through every legitimate step in the right order, came from a trusted service running a pinned container image, stayed within velocity limits, and cleared sensitive-operation and anomaly checks.
 
