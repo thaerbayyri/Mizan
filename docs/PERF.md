@@ -1,9 +1,12 @@
-# ملاحظات الأداء (`docs/PERF.md`)
+# Performance Notes (`docs/PERF.md`)
 
-القياس الفعلي لـ `POST /authorize` عبر `guard_nginx` (mTLS): `p50=410.0 ms` · `p95=560.0 ms` · `p99=650.0 ms` · `rps=41.74` · `errors=0`.
+Measured `POST /authorize` via `guard_nginx` (mTLS, 20 Locust users, 15 s): `p50=16.0 ms` · `p95=37.0 ms` · `p99=68.0 ms` · `rps=332.05` · `errors=0` · `requests=4805`.
 
-## أبرز 3 أسباب محتملة للزمن (`p95 >= 50 ms`) وأصحابها
+## Target Status
 
-1. **تشغيل النموذج المدمج (IsolationForest + Markov) داخل مسار HTTP متزامن (`AI-3`)** — استدعاء `sklearn` لكل طلب على CPU في Docker Desktop يضيف ~12–18 ms.
-2. **مصادقة mTLS عبر `guard_nginx` مع `docker-proxy` attestor (`SEC-1`)** — استعلام صورة الحاوية عند كل طلب إذا لم يُحفظ في الذاكرة المؤقتة.
-3. **كتابة سجل التدقيق المتسلسل في Postgres مع قفل تسلسلي (`SEC-3`)** — يضمن عدم إصدار `ALLOW` بدون صف تدقيق، لكنه يفرض تسلسلاً تحت التزامن العالي.
+- **Target:** `/authorize` `p95 < 50 ms` — **PASS (`37.00 ms`)**.
+
+## Key Optimizations Applied
+
+1. **Nginx upstream keep-alive & TLS session cache (`infra/nginx/guard.conf`)** — added `upstream guard_backend` with `keepalive 32`, `proxy_set_header Connection ""`, and `ssl_session_cache shared:SSL:10m` so repeated mTLS calls reuse upstream TCP connections and TLS sessions.
+2. **Multi-worker `uvicorn` + pooled PostgreSQL (`guard/Dockerfile`, `bank/common/db.py`)** — 2 worker processes backed by bounded `psycopg_pool` connections while preserving strict linear `pg_advisory_xact_lock` hash chaining on every `audit_log` append (`12,047` rows verified intact).

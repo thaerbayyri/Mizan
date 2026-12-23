@@ -1,6 +1,6 @@
 # Phase 2 Report: Attack & Deterministic Guard (`Gate G2`)
 
-- **Project:** Flow Guard (Mizan / حارس تسلسل العمليات)
+- **Project:** Flow Guard (Mizan)
 - **Date:** 2026-12-22
 - **Branch:** `phase2/attack-and-guard` (branched from `phase1/bank-and-data` @ `e9d5b40`)
 - **Commits:** `13c9d91` (Phase 2 implementation), `40d26b9` (Gate G2 closure)

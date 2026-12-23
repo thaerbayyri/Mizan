@@ -1,40 +1,40 @@
-# P4-A · الهجوم مع الحارس والتقرير
+# P4-A · Guarded Attack & Report
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-4 (ثائر) |
-| **المرحلة** | 4: التحقق الكامل والأرقام (23 تشرين الثاني) |
-| **البوابة التي تخدمها** | G4 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec4/report` |
-| **يعتمد على** | G3 |
+| **Responsible Member** | SEC-4 (Thaer) |
+| **Phase** | 4: Full Verification & Numbers (November 23) |
+| **Gate** | G4 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec4/report` |
+| **Depends On** | G3 |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **البوابة G3** متحققة ومسجلة في `docs/GATES.md`. شروطها في `docs/BUILD_SEQUENCE.md`.
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **Gate G3** verified and recorded in `docs/GATES.md`. Requirements are in `docs/BUILD_SEQUENCE.md`.
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec4/report
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P4-A: الهجوم مع الحارس والتقرير`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P4-A: Guarded Attack & Report`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -72,7 +72,7 @@ results/*):
    results/guarded.json {loss_jod, protected_jod, attack_requests, first_malicious_at,
    first_block_or_freeze_at, detection_seconds, decisions_by_type}.
 2. run_all_scenarios.py: runs pytest -m scenario with junit XML to results/scenarios.xml.
-3. report.py builds results/metrics.md (Arabic headings) with:
+3. report.py builds results/metrics.md with:
    - Table of 12 scenarios: #, scenario, control, expected, actual, PASS/FAIL (from the XML).
    - The 4 metrics: loss vs baseline (% of baseline), detection time, false positives
      (from results/ai_eval.md data, not retyped), p95 latency (from results/bench.json).
@@ -82,18 +82,18 @@ results/*):
 Verify: make baseline && make guarded && python scripts/run_all_scenarios.py && python scripts/report.py
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 make baseline && make guarded && python scripts/run_all_scenarios.py && python scripts/report.py
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P4-E** · توحيد الأرقام (AI-3)
+- **P4-E** · Numbers Consistency Check (AI-3)
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

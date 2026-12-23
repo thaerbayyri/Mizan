@@ -1,6 +1,6 @@
-# Build "Flow Guard" (حارس تسلسل العمليات) — Full Project Prompt for Claude Code
+# Build "Flow Guard" — Full Project Prompt for Claude Code
 
-You are building a complete, runnable prototype for a hackathon (Central Bank of Jordan Digital Challenge — AI & Cybersecurity). Read this entire prompt before writing any code. First write `docs/PLAN.md` summarising your implementation plan per milestone, then implement milestone by milestone. After each milestone: run the tests, fix failures, update `README.md`, and make a git commit (`M<n>: <summary>`). Do not skip acceptance criteria. If something in this spec is technically impractical, choose the simplest robust alternative, record it in `docs/DECISIONS.md`, and continue.
+You are building a complete, runnable prototype for a hackathon (Central Bank of Jordan Digital Challenge — AI & Cybersecurity). Read this entire prompt before writing any code. First write `docs/plans/README.md` summarising your implementation plan per milestone, then implement milestone by milestone. After each milestone: run the tests, fix failures, update `README.md`, and make a git commit (`M<n>: <summary>`). Do not skip acceptance criteria. If something in this spec is technically impractical, choose the simplest robust alternative, record it in `docs/DECISIONS.md`, and continue.
 
 ---
 
@@ -225,7 +225,7 @@ def authorize(req, ctx):
 - HOLD → row in `review_queue`; `POST /review/{id}` with `reviewer_id` and `approve|reject` (reviewer ≠ maker/checkers; sensitive ops need two reviewers). Approved holds are then forwarded to the signer.
 - Guard internal exception → BLOCK with `GUARD_ERROR` (fail-closed), never ALLOW.
 
-Reason texts (`reasons.py`) — Arabic examples: `UNTRUSTED_SOURCE`: «مصدر غير معتمد», `INCOMPLETE_CHAIN`: «سلسلة الموافقات ناقصة أو بغير ترتيب», `MAKER_IS_CHECKER`: «المنشئ لا يجوز أن يوافق على عمليته», `BAD_EVENT_SIGNATURE`: «توقيع حدث غير صالح», `DUPLICATE_SIGN_REQUEST`: «الدفعة طُلب توقيعها مسبقاً», `VELOCITY_EXCEEDED`: «تجاوز حد السرعة», `MULTI_CHANNEL_OUTFLOW`: «خروج أموال متزامن من عدة قنوات», `SENSITIVE_OP`: «عملية حساسة تحتاج موافقة بشرية», `UNUSUAL_SEQUENCE`: «تسلسل غير مألوف», `STEP_TIMEOUT`, `NEW_OP_TYPE`, `NEW_BENEFICIARY_LARGE`, `OFF_HOURS_LARGE`, `GUARD_ERROR`.
+Reason texts (`reasons.py`) — examples (Arabic + English): `UNTRUSTED_SOURCE`: "Untrusted source", `INCOMPLETE_CHAIN`: "Incomplete or out-of-order approval chain", `MAKER_IS_CHECKER`: "Maker cannot approve their own operation", `BAD_EVENT_SIGNATURE`: "Invalid event signature", `DUPLICATE_SIGN_REQUEST`: "Payment has already been requested for signing", `VELOCITY_EXCEEDED`: "Velocity limit exceeded", `MULTI_CHANNEL_OUTFLOW`: "Simultaneous outflow across multiple channels", `SENSITIVE_OP`: "Sensitive operation requires human approval", `UNUSUAL_SEQUENCE`: "Unusual sequence", `STEP_TIMEOUT`, `NEW_OP_TYPE`, `NEW_BENEFICIARY_LARGE`, `OFF_HOURS_LARGE`, `GUARD_ERROR`.
 
 ### 5.9 Audit log (`audit_log.py`)
 - Postgres table `audit_log(id bigserial, ts, payment_id, decision, reason_codes jsonb, request jsonb, prev_hash char(64), hash char(64))`, `hash = sha256(prev_hash || canonical_json(row_without_hash))`, genesis prev_hash = 64 zeros.
@@ -286,7 +286,7 @@ Policy is validated at startup (pydantic); invalid policy → guard refuses to s
 
 ### 5.13 Dashboard (`dashboard/app.py`, Streamlit, Arabic RTL, auto-refresh 1 s)
 - Live decisions table (time, payment, service, channel, amount, decision with colour, Arabic reason).
-- Counters: «المبلغ المسروق» (loss), «المبلغ الذي تمت حمايته» (blocked/frozen amount), decisions per type, p95 guard latency.
+- Counters: stolen amount (loss), protected amount (blocked/frozen amount), decisions per type, p95 guard latency.
 - Circuit breaker state per channel + global, with two-person reset buttons.
 - Review queue with approve/reject.
 - Audit chain head hash + "verify chain" button.

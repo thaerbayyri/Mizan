@@ -1,21 +1,21 @@
-# البنية المعمارية — حارس تسلسل العمليات (`docs/ARCHITECTURE.md`)
+# Architecture — Flow Guard (`docs/ARCHITECTURE.md`)
 
-> نظام **Flow Guard (Mizan)** هو حارس مستقل يعمل أمام بوابة التوقيع المصرفية. لا يوقّع الحارس أي دفعة إلا بعد التحقق من تسلسل الموافقات، وإثبات هوية الحاوية وصورتها، وحدود السرعة، ونتائج كشف الشذوذ، مع كتابة القرار في سجل تدقيق متسلسل قبل إرجاع الرد.
+> **Flow Guard (Mizan)** is an independent guard service sitting in front of the bank's signing gateway. It allows a payment to be signed only after verifying approval sequencing, container identity and image digest, velocity limits, and anomaly scores, while persisting the decision to a hash-chained audit log before returning a response.
 
-## 1. مخطط الشبكات والخدمات ومسار الهجوم
+## 1. Network Topology, Services, and Attack Path
 
 ```mermaid
 flowchart LR
-  subgraph bank_net["شبكة البنك (bank_net)"]
+  subgraph bank_net["Bank Network (bank_net)"]
     PAY["payments_svc"]
     APP["approvals_svc"]
     LIM["limits_svc"]
     PRL["payroll_svc"]
     REC["recorder"]
-    ROG["rogue (حاوية دخيلة)"]
+    ROG["rogue (attacker container)"]
   end
 
-  subgraph guard_internal["شبكة الحارس المعزولة (guard_internal)"]
+  subgraph guard_internal["Isolated Guard Network (guard_internal)"]
     GNX["guard_nginx (mTLS :8443)"]
     GRD["guard (:8000)"]
     DPX["docker-proxy (read-only)"]
@@ -37,11 +37,11 @@ flowchart LR
   REC --> RDS
   REC --> PGS
 
-  ROG -.->|"مسار الهجوم (شهادة مسروقة / بدون موافقات)"| GNX
+  ROG -.->|"Attack path (stolen cert / missing approvals)"| GNX
   linkStyle 12 stroke:#dc2626,stroke-width:3px,stroke-dasharray:5 5
 ```
 
-## 2. تسلسل الدفعة الطبيعية مقابل الهجوم المحظور
+## 2. Normal Payment Sequence vs. Blocked Attack
 
 ```mermaid
 sequenceDiagram
@@ -51,7 +51,7 @@ sequenceDiagram
   participant D as docker-proxy
   participant S as signer_gateway
 
-  Note over P,S: دفعة طبيعية كاملة الموافقات
+  Note over P,S: Normal payment with full approval chain
   P->>GNX: POST /authorize (mTLS cert)
   GNX->>G: Forward + X-Client-CN
   G->>D: Inspect container image ID
@@ -61,25 +61,25 @@ sequenceDiagram
   S-->>G: 200 SIGNED
   G-->>P: 200 ALLOW
 
-  Note over P,S: هجوم حاوية دخيلة أو دفعة بدون موافقات
+  Note over P,S: Rogue container attack or payment without approvals
   P->>GNX: POST /authorize (stolen cert / missing chain)
   GNX->>G: Forward + X-Client-CN
   G->>D: Inspect caller image ID
   D-->>G: Mismatch (untrusted image)
   G->>G: Audit BLOCK (UNTRUSTED_SOURCE)
-  G-->>P: 200 BLOCK (لا يتم الاتصال ببوابة التوقيع)
+  G-->>P: 200 BLOCK (signer gateway is never contacted)
 ```
 
-## 3. حدود الثقة وسلوك Fail-Closed
+## 3. Trust Boundaries and Fail-Closed Behavior
 
-- **حد الثقة الأول (`guard_nginx`):** إنهاء mTLS الإلزامي؛ يُرفض أي طلب بدون شهادة صالحة من CA الداخلي بـ `HTTP 400`.
-- **حد الثقة الثاني (`guard`):** معزول داخل `guard_internal` ولا يكشف المنفذ `8000` للمضيف؛ يتحقق من صورة الحاوية عبر `docker-proxy` (`CONTAINERS=1` فقط).
-- **حد الثقة الثالث (`signer_gateway`):** في وضع `SIGNER_MODE=guarded` يرفض أي طلب بدون `X-Guard-Token` صالح وقصير العمر (`<= 30s`) وغير مكرر.
-- **سلوك `fail-closed`:** عند تعطل الحارس أو Redis أو Postgres أو فشل كتابة سجل التدقيق، لا يصدر أي قرار `ALLOW` وترفض بوابة التوقيع كل الطلبات (`403`).
+- **Trust Boundary 1 (`guard_nginx`):** Mandatory mTLS termination; any request without a valid certificate from the internal CA is rejected with `HTTP 400`.
+- **Trust Boundary 2 (`guard`):** Isolated on `guard_internal` and does not expose port `8000` to the host; verifies caller container image digests via `docker-proxy` (`CONTAINERS=1` only).
+- **Trust Boundary 3 (`signer_gateway`):** In `SIGNER_MODE=guarded`, rejects any request without a valid, short-lived (`<= 30s`), single-use `X-Guard-Token`.
+- **Fail-Closed Behavior:** If the guard, Redis, PostgreSQL, or audit log persistence fails, no `ALLOW` decision is issued and the signing gateway rejects all requests (`403`).
 
 ---
 
-# Architecture (English Summary)
+## Summary
 
 Flow Guard sits in front of the bank's signing gateway (`signer_gateway`) on an isolated Docker network (`guard_internal`), reachable only through `guard_nginx` (mandatory mTLS). Every authorization verifies:
 1. Caller identity (`X-Client-CN`) and pinned container image ID via read-only `docker-proxy`.

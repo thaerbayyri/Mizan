@@ -1,6 +1,6 @@
 # Phase 1 Report: Mock Bank & Data (`Gate G1`)
 
-- **Project:** Flow Guard (Mizan / حارس تسلسل العمليات)
+- **Project:** Flow Guard (Mizan)
 - **Date:** 2026-12-22
 - **Branch:** `phase1/bank-and-data` (stacked on `phase0/foundation`)
 - **Gate Status:** **`PASS`** (Gate `G0` also closed as **`PASS`** in `docs/GATES.md`)

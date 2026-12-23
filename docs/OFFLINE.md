@@ -1,6 +1,6 @@
-# التشغيل بدون إنترنت وعلى جهاز نظيف (`docs/OFFLINE.md`)
+# Offline and Clean-Machine Run (`docs/OFFLINE.md`)
 
-## 1. التجهيز المسبق (قبل فصل الإنترنت)
+## 1. Preparation (Before Going Offline)
 
 ```bash
 # Bash / Git Bash
@@ -16,7 +16,7 @@ docker compose --profile attack build
 .\.venv\Scripts\python.exe -m pip download -d .cache\wheels -r infra\docker\requirements-guard.txt -r infra\docker\requirements-dashboard.txt
 ```
 
-## 2. التشغيل النظيف للتحقق
+## 2. Clean Verification Run
 
 ```bash
 # Git Bash / WSL
@@ -34,8 +34,8 @@ bash scripts/clean_run.sh
 .\.venv\Scripts\python.exe -m ruff check .
 ```
 
-## 3. ملاحظات موثّقة حول Windows وDocker Offline
+## 3. Notes on Windows and Docker Offline
 
-- **MSYS2 / Git Bash داخل الـ sandbox:** تشغيل `infra/certs/gen_certs.sh` يتطلب تشغيل Git Bash خارج العزل لتجنّب خطأ `NtCreateDirectoryObject`، وتم ضبط `cygpath -m` لتحويل المسارات.
-- **استدعاء `httpx` مع mTLS:** يجب بناء `ssl.SSLContext` باستخدام `load_cert_chain(...)` بدلاً من `cert=(crt, key)` في `httpx >= 0.28`.
-- **تثبيت حزم Docker بدون إنترنت:** كل التبعيات مثبّتة الإصدارات في `infra/docker/requirements-*.txt`.
+- **MSYS2 / Git Bash inside the sandbox:** Running `infra/certs/gen_certs.sh` requires running Git Bash outside the sandbox to avoid `NtCreateDirectoryObject` errors; `cygpath -m` is configured for path conversion.
+- **Calling `httpx` with mTLS:** Construct an `ssl.SSLContext` using `load_cert_chain(...)` instead of `cert=(crt, key)` in `httpx >= 0.28`.
+- **Installing Docker packages offline:** All dependencies are pinned to exact versions in `infra/docker/requirements-*.txt`.

@@ -1,13 +1,13 @@
 # Mizan (Flow Guard) — Unified AI Agent Instructor
 
-> **ملاحظة سريعة لـ `thaer`:** هذا هو ملف التعليمات الموحد لأي وكيل برمجة (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Antigravity). انسخ القالب في القسم 1، بدّل القيم بين `[...]`، وأرسله للوكيل في بداية كل جلسة. لتشغيل عدة وكلاء معاً، استخدم فرعاً أو `git worktree` منفصلاً لكل وكيل حسب موجات ملف المرحلة.
+> **Quick note for `thaer`:** This is the unified instructor file for any coding agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Antigravity). Copy the template in Section 1, replace the `[...]` placeholders, and paste it at the start of each session. To run multiple agents concurrently, use a separate branch or `git worktree` per agent according to the phase waves.
 
 ---
 
 ## 1. Copy-Paste Session Launcher Prompt
 
 ```text
-You are an AI coding agent building "Flow Guard" (Mizan / حارس تسلسل العمليات), an independent
+You are an AI coding agent building "Flow Guard" (Mizan), an independent
 guard service in front of a bank signing gateway.
 
 Operating mode: SOLO BUILDER + AI AGENTS.

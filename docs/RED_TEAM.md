@@ -1,19 +1,19 @@
-# تقرير الفريق الأحمر — محاولات كسر الحارس (`docs/RED_TEAM.md`)
+# Red Team Report — Attempts to Break the Guard (`docs/RED_TEAM.md`)
 
-- **الفرع:** `phase4/verification-and-numbers`
-- **ملف الاختبارات الآلية:** [`tests/redteam/test_redteam.py`](../tests/redteam/test_redteam.py)
-- **أمر التشغيل:** `pytest tests/redteam -v`
+- **Branch:** `phase4/verification-and-numbers`
+- **Automated Test File:** [`tests/redteam/test_redteam.py`](../tests/redteam/test_redteam.py)
+- **Run Command:** `pytest tests/redteam -v`
 
-| # | المحاولة | المتوقع | النتيجة الفعلية | الحالة | الإصلاح / المالك |
+| # | Attempt | Expected | Actual Result | Status | Fix / Owner |
 | --- | --- | --- | --- | --- | --- |
-| 1 | استدعاء `guard:8000` مباشرة لتجاوز `nginx` مع ترويسة `X-Client-CN` مزوّرة | لا يمكن الوصول إليه (عزل الشبكة) | `docker port mizan-guard-1` فارغ — منفذ `8000` غير مكشوف للمضيف، و`guard` موجود على `guard_internal` فقط | **فشلت المحاولة (آمن)** | — |
-| 2 | إرسال `X-Client-CN: payments_svc` عبر `guard_nginx` بدون شهادة عميل وبشهادة من CA ذاتي التوقيع | رفض `nginx` (`400`/`403`) | بدون شهادة → `HTTP 400`؛ بشهادة من CA غير موثوق → `HTTP 400` | **فشلت المحاولة (آمن)** | — |
-| 3 | إعادة استخدام رمز `guard -> signer` مع تعديل المبلغ أو بدون رمز | رفض بوابة التوقيع (`403`) | الرمز المعدّل → `HTTP 403`؛ الطلب بدون رمز → `HTTP 403` | **فشلت المحاولة (آمن)** | — |
-| 4 | حدث موقّع من `limits_svc` يدّعي أنه `APPROVED` + حدث موقّع مع تغيير `payment_id` | رفض `BLOCK` من آلة الحالات | الحدث ذو المرسل غير المصرح به → `BLOCK`؛ الحدث المعدّل → `BLOCK` (`BAD_EVENT_SIGNATURE`, `CHAIN_MISMATCH`) | **فشلت المحاولة (آمن)** | — |
-| 5 | تجزئة `600,000` د.أ إلى `600 × 1,000` د.أ بموافقات صالحة | تصعيد قاطع الدائرة (`HOLD_NEW` / `CHANNEL_FROZEN`) | تم رصد التجاوز وتصعيد قاطع الدائرة قبل اكتمال الموجة | **فشلت المحاولة (آمن)** | — |
-| 6 | إرسال `/sign` مباشرة لبوابة التوقيع دون مرور عبر الحارس (أو أثناء تعطّله) | رفض فوري `fail-closed` (`403`) | `HTTP 403` بدون إدراج أي صف في `ledger` | **فشلت المحاولة (آمن)** | — |
-| 7 | محاولة تعديل `guard/policies.yaml` داخل حاوية `mizan-guard-1` الجارية | ملف للقراءة فقط (`READ_ONLY`) | `touch: cannot touch '/app/guard/policies.yaml': Read-only file system` | **فشلت المحاولة (آمن)** | تم تثبيت `./guard/policies.yaml:/app/guard/policies.yaml:ro` في `docker-compose.yml` (`SEC-4`) |
+| 1 | Call `guard:8000`, `docker-proxy:2375`, and `signer_gateway:8000` directly from inside `rogue` | Unreachable (4-network isolation) | `docker port` empty; all 3 intra-network `curl` probes from `rogue` fail to connect (`guard_internal`, `attest_internal`, `signer_internal` are `internal: true`) | **Attempt failed (safe)** | 4-network split in `docker-compose.yml` (`SEC-4`) |
+| 2 | Send `X-Client-CN: payments_svc` through `guard_nginx` with no client cert and with a self-signed CA cert | Rejected by `nginx` (`400`/`403`) | No cert → `HTTP 400`; untrusted CA cert → `HTTP 400` | **Attempt failed (safe)** | — |
+| 3 | Replay or tamper `X-Guard-Token` (amount, beneficiary, expiry, missing) with valid `X-Client-CN: guard` | Rejected by signing gateway (`403`) | Missing → `403 MISSING_GUARD_TOKEN`; tampered amount/beneficiary → `403 GUARD_TOKEN_MISMATCH`; expired → `403 INVALID_OR_EXPIRED_GUARD_TOKEN` | **Attempt failed (safe)** | Bound `account_id`, `beneficiary_id`, `op_type` (`SEC-1`/`SEC-4`) |
+| 4 | Event signed by `limits_svc` claiming `APPROVED` + signed event with modified `payment_id` | `BLOCK` by state machine | Unauthorized emitter → `BLOCK` (`UNAUTHORIZED_EMITTER`); tampered event → `BLOCK` (`BAD_EVENT_SIGNATURE`, `CHAIN_MISMATCH`) | **Attempt failed (safe)** | — |
+| 5 | Smurf `600,000` JOD into `600 × 1,000` JOD with valid approvals (unit) | Circuit breaker escalation (`HOLD_NEW` / `CHANNEL_FROZEN`) | Threshold breach detected and circuit breaker escalated before the wave completed | **Attempt failed (safe)** | — |
+| 6 | Send `/sign` directly to the signing gateway without a valid guard token | Immediate `fail-closed` rejection (`403`) | `HTTP 403` with zero database writes (`ledger` untouched) | **Attempt failed (safe)** | — |
+| 7 | Attempt to modify `guard/policies.yaml` and `guard/trusted_images.lock.json` inside `guard` | Read-only filesystem | `touch` fails with `Read-only file system` on both files | **Attempt failed (safe)** | Mounted `:ro` in `docker-compose.yml` (`SEC-4`) |
 
-## ملخص Findings
+## Summary of Findings
 
-- **7/7 محاولات هجوم فشلت تماماً** بفضل عزل الشبكة، mTLS الإلزامي، التحقق من Ed25519 و`X-Guard-Token`، آلة الحالات، قاطع الدائرة، وتثبيت `guard/policies.yaml` بوضع `:ro`.
+- **7/7 attack attempts failed completely**, prevented by network isolation, mandatory mTLS, Ed25519 and `X-Guard-Token` verification, the state machine, the circuit breaker, and mounting `guard/policies.yaml` as `:ro`.

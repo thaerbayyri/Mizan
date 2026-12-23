@@ -1,40 +1,40 @@
-# P1-E · قاطع الدائرة بالحدود الثابتة
+# P1-E · Circuit Breaker (Static Thresholds)
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-3 |
-| **المرحلة** | 1: البنك الوهمي والبيانات (21 تشرين الثاني، 12:00 إلى 22:00) |
-| **البوابة التي تخدمها** | G1 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec3/breaker` |
-| **يعتمد على** | G0 |
+| **Responsible Member** | SEC-3 |
+| **Phase** | 1: Mock Bank & Data (November 21, 12:00 to 22:00) |
+| **Gate** | G1 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec3/breaker` |
+| **Depends On** | G0 |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **البوابة G0** متحققة ومسجلة في `docs/GATES.md`. شروطها في `docs/BUILD_SEQUENCE.md`.
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **Gate G0** verified and recorded in `docs/GATES.md`. Requirements are in `docs/BUILD_SEQUENCE.md`.
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec3/breaker
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P1-E: قاطع الدائرة بالحدود الثابتة`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P1-E: Circuit Breaker (Static Thresholds)`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -88,18 +88,18 @@ Tests with fakeredis and fake clock: window expiry, per-account limit, escalatio
 Verify: pytest tests/unit/test_circuit_breaker.py
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 pytest tests/unit/test_circuit_breaker.py
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P2-E** · واجهة الحارس ومنطق القرار (SEC-4 (ثائر))
+- **P2-E** · Guard API & Decision Logic (SEC-4 (Thaer))
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

@@ -1,66 +1,66 @@
-# بطاقة دور الوكيل: `AI-3` (`IsolationForest`، `baselines.json`، الدمج، العتبات والتقييم)
+# Agent Role Card: `AI-3` (`IsolationForest`, `baselines.json`, Fusion, Thresholds & Evaluation)
 
-> **المنسّق البشري:** `thaer` · **النطاق:** التقاط شذوذ «الحجم» و«الإيقاع» (السيناريو 6)، توحيد واجهة الشذوذ ودمج `Markov + IsolationForest` مع معايرة العتبات، توليد `baselines.json` لقاطع الدائرة، وتوحيد كل الأرقام بصدق.
-> **المرجع العام:** [`AI_AGENT_INSTRUCTOR.md`](../AI_AGENT_INSTRUCTOR.md) · **المصدر الأصلي:** [`plan/jodi-tasks/TASKS.md`](../../../plan/jodi-tasks/TASKS.md)
+> **Human orchestrator:** `thaer` · **Scope:** Catch volume and cadence anomalies (Scenario 6), unify the anomaly interface and combine `Markov + IsolationForest` with calibrated thresholds, generate `baselines.json` for the circuit breaker, and enforce honest cross-report numbers.
+> **Master guide:** [`AI_AGENT_INSTRUCTOR.md`](../AI_AGENT_INSTRUCTOR.md) · **Original source:** [`plan/jodi-tasks/TASKS.md`](../../../plan/jodi-tasks/TASKS.md)
 
 ---
 
-## 1. الملفات المملوكة لهذا الدور (القائمة الموحدة والمحدّثة)
+## 1. Files Owned by This Role (Unified & Updated List)
 
-**ملفات موجودة حالياً `[STUB]`:**
+**Existing files `[STUB]`:**
 - `guard/anomaly/__init__.py`, `guard/anomaly/stub.py`
 - `guard/anomaly/features.py`, `guard/anomaly/iforest.py`, `guard/anomaly/train.py`
 
-**ملفات جديدة مطلوبة بموجب مهام `P*.md` `[CREATE]`:**
+**New files required by `P*.md` tasks `[CREATE]`:**
 - `guard/anomaly/README.md` (`P0-H`)
-- `guard/anomaly/baselines.py`, `guard/anomaly/train_iforest.py` (`P2-H` — كانت مفقودة من `ROLE_PROMPT.md` القديم!)
-- `guard/anomaly/combined.py`, `guard/anomaly/evaluate.py` (`P3-B`, `P3-C` — كانت مفقودة من `ROLE_PROMPT.md` القديم!)
+- `guard/anomaly/baselines.py`, `guard/anomaly/train_iforest.py` (`P2-H` — missing from old `ROLE_PROMPT.md`!)
+- `guard/anomaly/combined.py`, `guard/anomaly/evaluate.py` (`P3-B`, `P3-C` — missing from old `ROLE_PROMPT.md`!)
 - `tests/unit/test_anomaly_interface.py`, `tests/unit/test_features.py`, `tests/unit/test_iforest.py`, `tests/unit/test_baselines.py`, `tests/unit/test_numbers_consistency.py`
-- `tests/scenarios/test_06_smurfing.py`, `tests/scenarios/test_10_normal_day.py`, وإكمال جزء الدمج في `tests/scenarios/test_09_collusion.py` (بعد `P3-A`)
+- `tests/scenarios/test_06_smurfing.py`, `tests/scenarios/test_10_ai_hold_only.py`, and the combined assertions in `tests/scenarios/test_09_collusion.py` (after `P3-A`)
 - `results/ai_eval.md` (`P3-C`)
-- مخرجات النماذج الموحّدة (في **`guard/anomaly/models/`**): `iforest.joblib`, `thresholds.json`, `baselines.json`
+- Unified model outputs (in **`guard/anomaly/models/`**): `iforest.joblib`, `thresholds.json`, `baselines.json`
 
-**مداخل الملفات المشتركة `[ENTRY]`:**
-- `Makefile`: هدف `train` (اقترحه لـ `thaer` / `SEC-4` في `P3-B`).
+**Shared-file entries `[ENTRY]`:**
+- `Makefile`: `train` target (propose to `thaer` / `SEC-4` in `P3-B`).
 
-**ممنوع لمسها `[FORBIDDEN]`:** `guard/anomaly/{markov,tokens,train_markov}.py` (ملك `AI-2`)، باقي `guard/*`, `bank/*`, `infra/*`, `simulator/*`, `dashboard/*`.
+**Forbidden `[FORBIDDEN]`:** `guard/anomaly/{markov,tokens,train_markov}.py` (owned by `AI-2`), the rest of `guard/*`, `bank/*`, `infra/*`, `simulator/*`, `dashboard/*`.
 
 ---
 
-## 2. تسلسل المهام بالترتيب
+## 2. Task Sequence (In Order)
 
-| المرحلة | المهمة | العنوان | الفرع | يعتمد على | ملف البرومبت |
+| Phase | Task | Title | Branch | Depends On | Prompt File |
 | --- | --- | --- | --- | --- | --- |
-| 0 | `P0-H` | واجهة النموذج والنسخة الوهمية (`stub.py`) | `ai3/interface` | `P0-B` | [`P0-H`](../../../plan/tasks/phase0/P0-H_AI-3_anomaly-interface.md) |
-| 1 | `P1-H` | الخصائص ونسخة IsolationForest الأولى | `ai3/iforest` | `P0-G`, `P0-H` | [`P1-H`](../../../plan/tasks/phase1/P1-H_AI-3_iforest-v1.md) |
-| 2 | `P2-H` | تدريب IForest وتوليد `baselines.json` | `ai3/iforest-real` | `P1-F` | [`P2-H`](../../../plan/tasks/phase2/P2-H_AI-3_iforest-baselines.md) |
-| 3 | `P3-B` | الدمج وضبط العتبة وربط الحارس (`train`) | `ai3/combined` | `P3-A`, `P2-H` | [`P3-B`](../../../plan/tasks/phase3/P3-B_AI-3_combined-thresholds.md) |
-| 3 | `P3-C` | التقييم واختبارات السيناريوهات 6 و9 و10 | `ai3/eval` | `P3-B`, `P3-E` | [`P3-C`](../../../plan/tasks/phase3/P3-C_AI-3_eval-scenarios.md) |
-| 4 | `P4-E` | توحيد الأرقام (`test_numbers_consistency.py`) | `ai3/numbers` | `P4-A` | [`P4-E`](../../../plan/tasks/phase4/P4-E_AI-3_numbers-consistency.md) |
+| 0 | `P0-H` | Anomaly interface & stub (`stub.py`) | `ai3/interface` | `P0-B` | [`P0-H`](../../../plan/tasks/phase0/P0-H_AI-3_anomaly-interface.md) |
+| 1 | `P1-H` | Features & IsolationForest v1 | `ai3/iforest` | `P0-G`, `P0-H` | [`P1-H`](../../../plan/tasks/phase1/P1-H_AI-3_iforest-v1.md) |
+| 2 | `P2-H` | Train IForest & generate `baselines.json` | `ai3/iforest-real` | `P1-F` | [`P2-H`](../../../plan/tasks/phase2/P2-H_AI-3_iforest-baselines.md) |
+| 3 | `P3-B` | Fusion, threshold calibration, & guard wiring (`train`) | `ai3/combined` | `P3-A`, `P2-H` | [`P3-B`](../../../plan/tasks/phase3/P3-B_AI-3_combined-thresholds.md) |
+| 3 | `P3-C` | Evaluation & tests for Scenarios 6, 9, & 10 | `ai3/eval` | `P3-B`, `P3-E` | [`P3-C`](../../../plan/tasks/phase3/P3-C_AI-3_eval-scenarios.md) |
+| 4 | `P4-E` | Numbers consistency (`test_numbers_consistency.py`) | `ai3/numbers` | `P4-A` | [`P4-E`](../../../plan/tasks/phase4/P4-E_AI-3_numbers-consistency.md) |
 
 ---
 
-## 3. التسليمات والربط مع الأدوار الأخرى
+## 3. Handoffs & Interfaces with Other Roles
 
-- **يستلم من:** `AI-1` (`data/sim/day_01..14.parquet`, `simulator/attacks/scenarios.py`), `AI-2` (`sample_events.json`, `markov.py` + `markov.joblib`), `SEC-4` (`results/metrics.md` لمهمة `P4-E`).
-- **يسلّم إلى:**
-  - `SEC-4`: `guard/anomaly/stub.py` (بوابة `G0`)، ثم `anomaly.score` الحقيقية (`combined`) + `MODEL_DEGRADED` + `results/ai_eval.md`.
-  - `SEC-3`: `guard/anomaly/models/baselines.json` مطابق تماماً لمخطط JSON Schema في `docs/CONTRACTS.md` §3 (يفك حظر `P3-D`).
-
----
-
-## 4. تنبيهات خاصة بدور `AI-3`
-
-1. **فصل البيانات الصارم:** `day_01..12` تدريب، `day_13` معايرة العتبات (`HOLD <= 0.4%`)، `day_14` اختبار محجوز فقط (ممنوع استخدامه في التدريب أو المعايرة).
-2. **نفس كود الخصائص (`features.py`)** يعمل في مسارين: ملفات parquet أثناء التدريب، ونافذة حية من Redis داخل الحارس. **ممنوع `pandas` في المسار الحار** — ميزانية `anomaly.score` أقل من **`10ms`**.
-3. **الدمج (`combined.py`):** الدرجة = `max(markov_pct, iforest_pct)`، و`is_anomalous = True` إذا تجاوز أي من النموذجين عتبته؛ `top_factors` عربية بحد أقصى 3 ومنزوعة التكرار. **عند أي استثناء:** يُرجع الحارس `UNUSUAL_SEQUENCE` (→ `HOLD`) ولا يمنع (`BLOCK`) أبداً.
-4. **معلمات IsolationForest:** `n_estimators=200`, `contamination="auto"`, `random_state=42`.
-5. **المسار الموحّد:** **`guard/anomaly/models/`** (وليس `models/`).
-6. **توافق الساعات في `baselines.json`:** المفاتيح `"0"` إلى `"23"` بتوقيت `Asia/Amman`، مع اختبار يتحقق من schema draft 2020-12.
+- **Receives from:** `AI-1` (`data/sim/day_01..14.parquet`, `simulator/attacks/scenarios.py`), `AI-2` (`sample_events.json`, `markov.py` + `markov.joblib`), `SEC-4` (`results/metrics.md` for `P4-E`).
+- **Delivers to:**
+  - `SEC-4`: `guard/anomaly/stub.py` (Gate `G0`), then real `anomaly.score` (`combined`) + `MODEL_DEGRADED` + `results/ai_eval.md`.
+  - `SEC-3`: `guard/anomaly/models/baselines.json` matching the JSON Schema in `docs/CONTRACTS.md` §3 (unblocks `P3-D`).
 
 ---
 
-## 5. قالب إطلاق سريع للوكيل
+## 4. Role-Specific Notes for `AI-3`
+
+1. **Strict data split:** `day_01..12` training, `day_13` threshold calibration (`HOLD <= 0.4%`), `day_14` held-out test only (never used for training or calibration).
+2. **Same feature code (`features.py`)** runs in two paths: parquet files during training, and a live Redis window inside the guard. **No `pandas` in the hot path** — `anomaly.score` budget under **`10ms`**.
+3. **Fusion (`combined.py`):** score = `max(markov_pct, iforest_pct)`, `is_anomalous = True` if either model exceeds its threshold; max 3 deduplicated Arabic `top_factors`. **On any exception:** guard returns `UNUSUAL_SEQUENCE` (→ `HOLD`) and never blocks (`BLOCK`).
+4. **IsolationForest params:** `n_estimators=200`, `contamination="auto"`, `random_state=42`.
+5. **Unified path:** **`guard/anomaly/models/`** (not `models/`).
+6. **Hour keys in `baselines.json`:** `"0"` through `"23"` in `Asia/Amman`, validated against JSON Schema draft 2020-12.
+
+---
+
+## 5. Quick Agent Launch Template
 
 ```text
 Role: AI-3 (IsolationForest, Baselines, Combined Model, Thresholds, Evaluation, Numbers Consistency)

@@ -49,3 +49,20 @@ Record any deviation from docs/SPEC.md here (date, decision, reason).
 - **Alternatives:** Best-effort async audit logging (risks issuing `ALLOW` without a trace during crashes).
 - **Consequences:** Tampering with any row is detected immediately by `scripts/verify_audit.py`.
 
+## 2026-12-23 · Audit Remediation Decisions (`SEC-4`)
+
+### 7. Standardize on English LTR everywhere (`B-13`)
+- **Context:** Uncommitted doc translations, `guard/anomaly/` factors, and both Streamlit dashboards migrated to English LTR.
+- **Decision:** Formally standardize on **English LTR** across docs, anomaly `top_factors`, and both dashboards (retaining bilingual `reasons_ar`/`reasons_en` in `guard/reasons.py` for API consumers). Updated `docs/CONTRACTS.md` §4 and `AGENTS.md`.
+- **Consequences:** Single consistent language across all UI, reports, and model explanations; removes Arabic font/RTL drift.
+
+### 8. Contract bindings & extra reason codes (`B-06`)
+- **Decision:** Added `account_id` and `beneficiary_id` to `AuthorizeRequest`, bound `account_id`, `beneficiary_id`, and `op_type` into Ed25519 `X-Guard-Token` (`TOKEN_REQUIRED_FIELDS`), and formally recorded `UNAUTHORIZED_EMITTER`, `DUAL_APPROVAL_MISSING`, `CHAIN_MISMATCH`, and `OP_NOT_ALLOWED` in `docs/CONTRACTS.md` §6.
+
+### 9. Sensitive operations routing (`B-09`)
+- **Decision:** Added `grant_permission`, `change_limit`, and `add_beneficiary_bulk` to `payments_svc.allowed_ops` and `workflows` in `guard/policies.yaml` so Step 5 human review (`SENSITIVE_OP -> HOLD`) is reachable via `POST /authorize`.
+
+### 10. 4-Network Compose isolation, `guard_redis`, least-privilege `LOGIN` roles, and proxy secret (`FG-01`–`FG-05`)
+- **Decision:** Segmented Docker Compose into `bank_net`, `guard_internal` (`internal: true`), `attest_internal` (`internal: true`), and `signer_internal` (`internal: true`); isolated guard/signer security state into ACL-protected `guard_redis`; enabled `LOGIN` Postgres roles (`bank_app`, `guard_app`, `dashboard_ro`); added nginx `X-Proxy-Secret` + CRL + anchored CN regex; and built per-service bank image targets for unique digests in `guard/trusted_images.lock.json`.
+
+

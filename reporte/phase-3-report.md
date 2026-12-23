@@ -1,6 +1,6 @@
 # Phase 3 Report: AI Integration (`Gate G3`)
 
-- **Project:** Flow Guard (Mizan / حارس تسلسل العمليات)
+- **Project:** Flow Guard (Mizan)
 - **Date:** 2026-12-23
 - **Branch:** `phase3/ai-integration` (branched from `phase2/attack-and-guard` @ `50e3df1`)
 - **Gate Status:** **`PASS`** (Gates `G0`, `G1`, `G2`, and `G3` all **`PASS`** in `docs/GATES.md`)

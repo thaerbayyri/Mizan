@@ -1,41 +1,41 @@
-# P2-C · mTLS وإثبات المصدر
+# P2-C · mTLS & Provenance
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-1 |
-| **المرحلة** | 2: الهجوم والحارس الحتمي (21 تشرين الثاني ليلاً حتى 22 تشرين الثاني 14:00) |
-| **البوابة التي تخدمها** | G2 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec1/provenance` |
-| **يعتمد على** | P0-C. ابدأ فوراً، فالمنطق كله قابل للاختبار بنسخة وهمية من المُصدِّق. أما اختبار السيناريو 1 الكامل فيحتاج واجهة الحارس التي يبنيها SEC-4 بالتوازي |
+| **Responsible Member** | SEC-1 |
+| **Phase** | 2: Attack & Deterministic Guard (November 21 night to November 22 14:00) |
+| **Gate** | G2 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec1/provenance` |
+| **Depends On** | P0-C. Start immediately: all logic is testable with a fake attestor. Full Scenario 1 testing requires the guard API built in parallel by SEC-4. |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P0-C** · الشهادات المحلية (SEC-1) مدمجة في `main`. الملف: `phase0/P0-C_SEC-1_certs.md`
-- [ ] ملاحظة: P0-C. ابدأ فوراً، فالمنطق كله قابل للاختبار بنسخة وهمية من المُصدِّق. أما اختبار السيناريو 1 الكامل فيحتاج واجهة الحارس التي يبنيها SEC-4 بالتوازي
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P0-C** · Local Certificates (SEC-1) is merged into `main`. File: `phase0/P0-C_SEC-1_certs.md`
+- [ ] Note: P0-C. Start immediately: all logic is testable with a fake attestor. Full Scenario 1 testing requires the guard API built in parallel by SEC-4.
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec1/provenance
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P2-C: mTLS وإثبات المصدر`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P2-C: mTLS & Provenance`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -97,20 +97,20 @@ Verify: make setup && python scripts/pin_images.py && pytest tests/unit/test_pro
         pytest -m "integration and scenario" -k 01
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 make setup && python scripts/pin_images.py && pytest tests/unit/test_provenance.py
         pytest -m "integration and scenario" -k 01
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P2-D** · بوابة التوقيع بالوضع المحمي (SEC-1)
-- **P2-E** · واجهة الحارس ومنطق القرار (SEC-4 (ثائر))
+- **P2-D** · Signing Gateway (Guarded Mode) (SEC-1)
+- **P2-E** · Guard API & Decision Logic (SEC-4 (Thaer))
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

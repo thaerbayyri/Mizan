@@ -1,41 +1,41 @@
-# P3-F · مراجعة الدمج
+# P3-F · Integration Review
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-4 (ثائر) |
-| **المرحلة** | 3: دمج الذكاء الاصطناعي (22 تشرين الثاني، 14:00 إلى 23:00) |
-| **البوابة التي تخدمها** | G3 (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec4/integration` |
-| **يعتمد على** | P3-B، P3-D |
+| **Responsible Member** | SEC-4 (Thaer) |
+| **Phase** | 3: AI Integration (November 22, 14:00 to 23:00) |
+| **Gate** | G3 (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec4/integration` |
+| **Depends On** | P3-B, P3-D |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **P3-B** · الدمج وضبط العتبة والربط بالحارس (AI-3) مدمجة في `main`. الملف: `phase3/P3-B_AI-3_combined-thresholds.md`
-- [ ] **P3-D** · الحدود الديناميكية للقاطع والسيناريو 7 (SEC-3) مدمجة في `main`. الملف: `phase3/P3-D_SEC-3_breaker-dynamic.md`
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **P3-B** · Combine Models, Tune Threshold & Connect to Guard (AI-3) is merged into `main`. File: `phase3/P3-B_AI-3_combined-thresholds.md`
+- [ ] **P3-D** · Dynamic Breaker Thresholds & Scenario 7 (SEC-3) is merged into `main`. File: `phase3/P3-D_SEC-3_breaker-dynamic.md`
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec4/integration
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P3-F: مراجعة الدمج`. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P3-F: Integration Review`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -81,18 +81,18 @@ docker-compose.yml):
 Verify: make test && make test-int
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 make test && make test-int
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- لا توجد مهمة تنتظر هذه المهمة مباشرة. أبلغ القائد SEC-4 عند الدمج.
+- No task depends directly on this one. Notify lead SEC-4 upon merge.
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

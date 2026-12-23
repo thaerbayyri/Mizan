@@ -1,40 +1,40 @@
-# P5-A · نص العرض وأمر `make demo`
+# P5-A · Demo Script & `make demo`
 
 | | |
 | --- | --- |
-| **العضو المسؤول** | SEC-4 (ثائر) |
-| **المرحلة** | 5: العرض (24 تشرين الثاني) |
-| **البوابة التي تخدمها** | — (التفاصيل في `docs/BUILD_SEQUENCE.md`) |
-| **الفرع** | `sec4/demo` |
-| **يعتمد على** | G4 |
+| **Responsible Member** | SEC-4 (Thaer) |
+| **Phase** | 5: Demo (November 24) |
+| **Gate** | — (details in `docs/BUILD_SEQUENCE.md`) |
+| **Branch** | `sec4/demo` |
+| **Depends On** | G4 |
 
 ---
 
-## 1. قبل أن تبدأ
+## 1. Before You Start
 
-- [ ] **البوابة G4** متحققة ومسجلة في `docs/GATES.md`. شروطها في `docs/BUILD_SEQUENCE.md`.
-- [ ] قرأت قسمك في `docs/TEAM_TASKS.md`.
-- [ ] الملفات `docs/SPEC.md` و`docs/CONTRACTS.md` و`docs/TEAM_TASKS.md` موجودة في `main`.
+- [ ] **Gate G4** verified and recorded in `docs/GATES.md`. Requirements are in `docs/BUILD_SEQUENCE.md`.
+- [ ] You have read your section in `docs/TEAM_TASKS.md`.
+- [ ] `docs/SPEC.md`, `docs/CONTRACTS.md`, and `docs/TEAM_TASKS.md` exist on `main`.
 
-## 2. خطوات التنفيذ
+## 2. Implementation Steps
 
-1. جهّز الفرع:
+1. Prepare the branch:
 
 ```bash
 git checkout main && git pull
 git checkout -b sec4/demo
 ```
 
-2. افتح Claude Code (أو أي وكيل برمجة) في جذر المستودع.
-3. الصق البرومبت **كاملاً** في الوكيل. المقدمة الثابتة مضمّنة في أوله، فلا تحتاج لصقها منفصلة.
-4. **راجع خطة الوكيل** قبل أن يكتب الكود. تأكد أن كل الملفات التي ينوي تعديلها من ملفاتك أنت، ثم اكتب `go`.
-5. عندما ينتهي، شغّل أوامر التحقق في القسم 4 **بنفسك**.
-6. افتح Pull Request إلى `main` بعنوان `P5-A: نص العرض وأمر `make demo``. في الوصف ضع ملخص الوكيل، وأي طلبات لأعضاء آخرين.
+2. Open Claude Code (or any coding agent) at the repository root.
+3. Paste the prompt **in full** into the agent. The standard preamble is already included at the top.
+4. **Review the agent's plan** before it writes code. Make sure all files it plans to modify belong to you, then type `go`.
+5. When it finishes, run the verification commands in Section 4 **yourself**.
+6. Open a Pull Request to `main` titled `P5-A: Demo Script & make demo`. Include the agent summary and any requests for other members in the description.
 
-## 3. البرومبت
+## 3. Prompt
 
 ```text
-You are working on "Flow Guard" (حارس تسلسل العمليات), a hackathon prototype: an independent
+You are working on "Flow Guard", a hackathon prototype: an independent
 guard service in front of a bank signing gateway that only allows signing when the payment
 went through every approval step in order, comes from a trusted service running an approved
 image, is within velocity limits, and does not look anomalous.
@@ -68,11 +68,11 @@ MY TASK:
 Task (SEC-4, files you own: scripts/demo.py, docs/DEMO.md, Makefile target demo):
 
 1. scripts/demo.py: an interactive, step-by-step runner for the 3-minute live demo; each step waits
-   for Enter and prints in Arabic what the presenter should say:
+   for Enter and prints what the presenter should say:
    step 1: reset state (clean ledger/audit/breaker), start normal traffic, open dashboard;
    step 2: legacy mode, launch the Binance replay for 45 s — loss counter climbs;
    step 3: stop, switch to guarded mode, relaunch the identical replay — first request BLOCK
-           with «مصدر غير معتمد», then multi-channel FREEZE, loss stays ~0;
+           with "Untrusted source", then multi-channel FREEZE, loss stays ~0;
    step 4: show audit chain verify OK, then show the scenario/metrics table from results/metrics.md.
    Each step must be idempotent and finish in < 10 s of setup time. Ctrl-C safely stops everything.
 2. docs/DEMO.md: the exact script (who speaks, what to click, what number appears), timings,
@@ -82,18 +82,18 @@ Task (SEC-4, files you own: scripts/demo.py, docs/DEMO.md, Makefile target demo)
 Verify: run make demo end to end twice, timing each step.
 ```
 
-## 4. التحقق (تشغّله أنت)
+## 4. Verification (Run It Yourself)
 
 ```bash
 run make demo end to end twice, timing each step.
 ```
 
-المهمة لا تُعتبر منتهية إلا إذا نجحت كل الأوامر، وكان `ruff check .` نظيفاً.
+The task is only complete when all commands pass and `ruff check .` is clean.
 
-## 5. عند الانتهاء
+## 5. When Done
 
-بعد دمج الـ PR، أبلغ أصحاب هذه المهام لأنهم ينتظرونك:
+After the PR is merged, notify the owners of these downstream tasks:
 
-- **P5-B** · تجهيز تسجيل الفيديو الاحتياطي (AI-1)
+- **P5-B** · Backup Video Recording (AI-1)
 
-**إذا تعطلت أكثر من ساعة:** اكتب في مجموعة الفريق ما المشكلة، وماذا جرّبت، وماذا تحتاج.
+**If blocked for more than an hour:** post in the team group describing the issue, what you tried, and what you need.

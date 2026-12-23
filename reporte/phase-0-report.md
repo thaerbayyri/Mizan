@@ -1,6 +1,6 @@
 # Phase 0 Foundation Report (`Gate G0`)
 
-- **Project:** Flow Guard (Mizan / حارس تسلسل العمليات)
+- **Project:** Flow Guard (Mizan)
 - **Date:** 2026-12-22
 - **Branch:** `phase0/foundation` (branched from `main` @ `09fd427`)
 - **Gate Status:** `IN_PROGRESS` — All local Phase 0 tasks, artifacts, lint checks, and unit tests pass. Only the PostgreSQL integration test (`tests/integration/test_schema.py`) remains pending because Docker Desktop is not currently running.

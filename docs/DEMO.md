@@ -1,40 +1,45 @@
-# نص العرض الحي — حارس تسلسل العمليات (`docs/DEMO.md`)
+# Live Demo Script — Flow Guard (`docs/DEMO.md`)
 
-- **المدة الكلية:** **3 دقائق** (تشغيل كامل محلي بدون إنترنت)
-- **أمر التشغيل:** `python scripts/demo.py` أو `make demo`
-- **الفيديو الاحتياطي:** `docs/demo.mp4` (انظر [`scripts/record_demo.md`](../scripts/record_demo.md))
+- **Total Duration:** **3 minutes** (runs fully locally, offline)
+- **Run Command:** `python scripts/demo.py` or `make demo`
+- **Backup Video:** `docs/demo.mp4` (see [`scripts/record_demo.md`](../scripts/record_demo.md))
 
 ---
 
-## 1. جدول التوقيت والنص الدقيق
+## 1. Timing Table and Script
 
-| التوقيت | الخطوة | ما يفعله المتحدث (`thaer`) | ما يقوله (النص المختصر) | ما يظهر على الشاشة |
+| Time | Step | Speaker Action (`thaer`) | What to Say (Brief Script) | Shown on Screen |
 | --- | --- | --- | --- | --- |
-| `0:00 – 0:25` | 1. الافتتاح | يفتح `http://localhost:8501` | «الفكرة مستوحاة من سرقة Binance: المهاجم لا يسرق المفاتيح بل يمرر طلبات توقيع لم تمر بمسار الموافقات. ميزان حارس مستقل يقف أمام بوابة التوقيع.» | لوحة عربية RTL نظيفة · 4 مؤشرات KPI |
-| `0:25 – 1:15` | 2. بدون حارس (`Legacy`) | يضغط `Enter` في الطرفية (`run_baseline.py`) | «في وضع Legacy تُقبل `50/50` طلبات غير مصرح بها فوراً بدون تحقق من سلسلة الموافقات.» | شارة حمراء `بدون حارس` · ارتفاع الخسارة |
-| `1:15 – 2:10` | 3. مع الحارس (`Guarded`) | يضغط `Enter` (`run_guarded.py`) | «نعيد نفس الهجوم عبر الحارس: mTLS + إثبات صورة الحاوية + آلة الحالات + قاطع الدائرة + ذكاء اصطناعي HOLD-only. النتيجة: `50/50 BLOCK` في `0.234 ثانية` وخسارة `0.000 د.أ`.» | حماية `4,018,829.189 د.أ` · `BLOCK` بسبب «مصدر غير معتمد» |
-| `2:10 – 2:45` | 4. التدقيق والأرقام | يفتح تبويب «سجل التدقيق والقرارات» ويعرض `results/metrics.md` | «كل قرار يُكتب في سجل تدقيق متسلسل قبل إرجاع الرد. اجتزنا كل السيناريوهات الـ 12 و7/7 اختبارات Red Team.» | `head_hash` + جدول السيناريوهات الـ 12 |
-| `2:45 – 3:00` | 5. الخاتمة | — | «ميزان لا يمنع الاختراق الأول، بل يحوّله من كارثة بملايين إلى حادث محدود يُرصد في أجزاء من الثانية.» | جاهزية لأسئلة الحكّام |
+| `0:00 – 0:25` | 1. Opening | Opens `http://localhost:8501` (Bank Managers Center) and `http://localhost:8502` (Attacker Console) | "Inspired by the Binance heist: the attacker didn't steal the keys, they got the signing system to sign requests that bypassed approvals. Mizan is an independent guard in front of the signing gateway." | Dual dashboards · 4 KPI cards (`last 100`) & rogue health badge |
+| `0:25 – 1:15` | 2. Without Guard (`Legacy`) | Presses `Enter` in terminal (`run_baseline.py`) or fires `signer` Legacy target from `:8502` | "In legacy mode, unauthorized requests are accepted immediately with no approval-chain verification — `46/50` signed for `3,031,756.186 JOD` in losses." | Red `Legacy / Unguarded` banner · rising loss counter |
+| `1:15 – 2:10` | 3. With Guard (`Guarded`) | Presses `Enter` (`run_guarded.py`) or clicks presets on `:8502` (`No-Approval ×5`, `Smurfing ×10`, `SWIFT 150k`) | "We replay the exact same attack through the guard: mTLS + container image attestation + state machine + circuit breaker + HOLD-only AI. Result: `50/50 BLOCK` in `0.57 seconds` and `0.000 JOD` lost (`0.00%` loss ratio)." | Protected `3,530,494.679 JOD` · `BLOCK` (`UNTRUSTED_SOURCE`) |
+| `2:10 – 2:45` | 4. Audit & Numbers | Presses `Enter` (`verify_audit.py` + `results/metrics.md`) and opens Audit Log tab on `:8501` | "Every decision is written to a hash-chained audit log before returning a response. We passed all 12 scenarios (`13/13`), `7/7` Red Team tests, and all 4 quantitative targets." | `head_hash` + 12-scenario table + 4 green metrics |
+| `2:45 – 3:00` | 5. Closing | — | "Mizan doesn't prevent the initial breach — it turns a multi-million-dollar catastrophe into a contained incident stopped in fractions of a second." | Ready for judge Q&A |
 
 ---
 
-## 2. خطة التعافي الفوري (إذا حدث عطل أثناء العرض)
+## 2. Recovery Plan (If Something Fails During the Demo)
 
-1. إذا تأخر أي استدعاء Docker أو انقطعت إحدى الحاويات: اضغط `Ctrl-C` لإيقاف `scripts/demo.py` بأمان.
-2. افتح مباشرةً الفيديو الاحتياطي `docs/demo.mp4` (نفس الخطوات الـ 4 بترتيب مطابق).
-3. أظهر النتائج المحفوظة مسبقاً: [`results/metrics.md`](../results/metrics.md)، [`docs/RED_TEAM.md`](RED_TEAM.md)، و[`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
+1. If any Docker call stalls or a container disconnects: press `Ctrl-C` to stop `scripts/demo.py` cleanly.
+2. Switch immediately to the backup video `docs/demo.mp4` (same 4 steps in identical order).
+3. Show the pre-saved results: [`results/metrics.md`](../results/metrics.md), [`docs/RED_TEAM.md`](RED_TEAM.md), and [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ---
 
-## 3. أسئلة الحكّام المتوقعة وإجاباتها
+## 3. Expected Judge Questions and Answers
 
-1. **هل يمنع الحارس الاختراق الأولي للخادم؟**
-   - لا. يفترض الحارس أن إحدى الخدمات قد تُخترق أو تُسرق شهادتها، ويمنع تحويل ذلك إلى سحب غير مصرح به عبر التحقق من صورة الحاوية (`docker-proxy`) وتسلسل الموافقات الموقعة بـ Ed25519.
-2. **ماذا لو تعطل الحارس نفسه؟**
-   - النظام `fail-closed` بالكامل: بوابة التوقيع (`SIGNER_MODE=guarded`) ترفض أي طلب (`HTTP 403`) لا يحمل `X-Guard-Token` صالحاً وقصير العمر (`<= 30s`).
-3. **هل يمكن لنموذج الذكاء الاصطناعي حظر عمليات مشروعة؟**
-   - لا. النموذج المدمج (Markov + IsolationForest) مقيد بـ **`HOLD-only`** (`UNUSUAL_SEQUENCE`) للمراجعة البشرية، ولا يصدر `BLOCK` أو `FREEZE` بمفرده أبداً.
-4. **ماذا عن التواطؤ بين المنشئ والموافق؟**
-   - يمرّ التواطؤ منطقياً عبر آلة الحالات، لذلك يرصد نموذج Markov (بنسبة `100.0%` على 50 حالة محاكاة في السيناريو 9) الأزواج والأوقات غير المألوفة ويعلّقها للمراجعة، بالإضافة إلى قاطع الدائرة الديناميكي.
-5. **هل البيانات حقيقية؟**
-   - لا. جميع العمليات محاكاة اصطناعية حتمية (`seed=42`) ومذكورة بشفافية في `results/metrics.md`.
+1. **Does the guard prevent the initial server compromise?**
+   - No. It assumes a service may be compromised or its certificate stolen, and prevents that from turning into unauthorized withdrawals by verifying the container image digest (`docker-proxy`) and Ed25519-signed approval sequence.
+2. **What if the guard itself goes down?**
+   - The system is fully `fail-closed`: `signer_gateway` (`SIGNER_MODE=guarded`) rejects any request (`HTTP 403`) that lacks a valid, short-lived `X-Guard-Token` (`<= 30s`).
+3. **Can the AI model block legitimate transactions?**
+   - No. The combined model (Markov + IsolationForest) is strictly **`HOLD-only`** (`UNUSUAL_SEQUENCE`) for human review and can never issue `BLOCK` or `FREEZE` alone.
+4. **What about collusion between maker and checker?**
+   - Collusion passes deterministic state-machine checks, so the Markov model (`100.0%` detection on 50 simulated cases in Scenario 9) flags unusual actor pairs and hours for human review, backed by the dynamic circuit breaker.
+5. **Is the data real?**
+   - No. All transactions are deterministic synthetic simulations (`seed=42`), disclosed transparently in `results/metrics.md`.
+6. **How did you meet all four quantitative targets?**
+   - **Loss ratio:** `0.00%` (`0.000 JOD` loss vs `3,031,756.186 JOD` unguarded legacy baseline; `3,530,494.679 JOD` protected).
+   - **Detection time:** `0.57 s` (`0.5720 s` first attack → first `BLOCK`, vs `< 5 s` target).
+   - **Normal HOLD rate (`day_14`):** `0.25%` across `7,747` chains (`< 0.5%` target), with `100.0%` collusion detection (`50/50`) and `0.9998` Scenario 6 smurfing score.
+   - **`/authorize` `p95` latency:** `37.00 ms` at `332.05 req/s` with `0` errors across `4,805` requests (`< 50 ms` target, backed by nginx upstream `keepalive 32` + TLS session caching and 2 `uvicorn` workers).
