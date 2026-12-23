@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/figures/mizan-logo.webp" alt="Mizan · Flow Guard Logo" width="220" />
+  <img src="docs/figures/mizan-logo.jpg" alt="Mizan · Flow Guard Banner" width="560" />
 </p>
 
 <h1 align="center">Mizan · Flow Guard</h1>
