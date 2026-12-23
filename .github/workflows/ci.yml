@@ -13,4 +13,12 @@ jobs:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
       - run: ruff check . && ruff format --check .
+      - name: Generate ephemeral keys and train anomaly models
+        run: |
+          python infra/keys/gen_keys.py
+          python -m guard.anomaly.train_markov --data data/sim
+          python -m guard.anomaly.train_iforest --data data/sim
+          python -m guard.anomaly.train
+          python -m guard.anomaly.evaluate
+          python scripts/report.py
       - run: pytest -m "not integration"
