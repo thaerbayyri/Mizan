@@ -297,7 +297,7 @@ services:
     build: { context: ., dockerfile: dashboard/Dockerfile }
     image: flowguard/dashboard:dev
     profiles: [attack]
-    command: ["streamlit", "run", "dashboard/attacker_app.py", "--server.port=8502", "--server.address=0.0.0.0", "--server.headless=true"]
+    command: ["streamlit", "run", "dashboard/attacker_app.py", "--server.port=8502", "--server.address=0.0.0.0", "--server.headless=true", "--theme.base=dark", "--theme.primaryColor=#93c5fd", "--theme.backgroundColor=#0f1218", "--theme.secondaryBackgroundColor=#181c24", "--theme.textColor=#f8fafc"]
     environment:
       SERVICE_NAME: attacker_dashboard
       ROGUE_URL: "http://rogue:8000"
